@@ -7,8 +7,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import me.magnum.melonds.domain.model.RendererConfiguration
-import me.magnum.melonds.domain.model.VideoFiltering
-import me.magnum.melonds.domain.model.VideoRenderer
 import org.json.JSONObject
 import java.security.SecureRandom
 
@@ -20,11 +18,7 @@ object MultiplayerSession {
     fun configureRenderer(configuration: RendererConfiguration): RendererConfiguration {
         if (!active && me.magnum.melonds.multiplayer.phantom.PhantomPlayer.current == null) return configuration
         return configuration.copy(
-            renderer = VideoRenderer.VULKAN,
-            internalResolutionScaling = configuration.internalResolutionScaling.coerceAtMost(4),
             threadedRendering = true,
-            videoFiltering = configuration.videoFiltering.takeIf { it.isSupportedByVulkan() }
-                ?: VideoFiltering.NONE,
             conservativeCoverageEnabled = false,
         )
     }

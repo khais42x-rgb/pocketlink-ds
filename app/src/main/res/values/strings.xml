@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">PocketLink DS</string>
+    <string name="app_name">PocketLink DS v0.1.1</string>
 
     <string name="ok">OK</string>
     <string name="yes">Yes</string>
@@ -1187,6 +1187,8 @@
     <string name="freedreno_default">Driver default</string>
     <string name="freedreno_invalid">Use at most 2048 ASCII characters without line breaks.</string>
     <string name="freedreno_restart">Restart PocketLink DS to save and apply this change.</string>
+    <string name="mp_cross_title_warning" tools:ignore="MissingTranslation">Cross-title room (verify compatibility)</string>
+    <string name="mp_pick_guest_game" tools:ignore="MissingTranslation">Select your game for this room</string>
     <string name="freedreno_name_fd_dev_features" translatable="false">FD_DEV_FEATURES</string>
     <string name="freedreno_name_tu_debug" translatable="false">TU_DEBUG</string>
     <string name="freedreno_name_fd_mesa_debug" translatable="false">FD_MESA_DEBUG</string>

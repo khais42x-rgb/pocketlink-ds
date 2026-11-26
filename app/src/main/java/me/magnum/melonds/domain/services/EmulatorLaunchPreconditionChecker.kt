@@ -4,7 +4,6 @@ import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.magnum.melonds.MelonDSAndroidInterface
-import me.magnum.melonds.multiplayer.MultiplayerSession
 import me.magnum.melonds.common.romprocessors.RomFileProcessorFactory
 import me.magnum.melonds.domain.model.ConfigurationDirResult
 import me.magnum.melonds.domain.model.ConsoleType
@@ -27,8 +26,7 @@ class EmulatorLaunchPreconditionChecker(
 
     suspend fun checkRomLaunchPreconditions(candidate: Rom): RomLaunchPreconditionCheckResult = withContext(Dispatchers.IO) {
         val rom = candidate.copy(resolvedDsiProfile = settingsRepository.getDsiProfile(candidate.config.dsiProfileId))
-        val renderer = if (MultiplayerSession.active) VideoRenderer.VULKAN
-            else settingsRepository.getEffectiveVideoRenderer(rom.config)
+        val renderer = settingsRepository.getEffectiveVideoRenderer(rom.config)
         getRendererValidationFailureOrNull(renderer)?.let {
             return@withContext when (it) {
                 RendererValidationFailure.UNSUPPORTED -> RomLaunchPreconditionCheckResult.RendererUnsupported(VideoRenderer.VULKAN)
@@ -56,8 +54,7 @@ class EmulatorLaunchPreconditionChecker(
     }
 
     suspend fun checkFirmwareLaunchPreconditions(consoleType: ConsoleType): FirmwareLaunchPreconditionCheckResult = withContext(Dispatchers.IO) {
-        val renderer = if (MultiplayerSession.active) VideoRenderer.VULKAN
-            else settingsRepository.getCurrentVideoRenderer()
+        val renderer = settingsRepository.getCurrentVideoRenderer()
         getRendererValidationFailureOrNull(renderer)?.let {
             return@withContext when (it) {
                 RendererValidationFailure.UNSUPPORTED -> FirmwareLaunchPreconditionCheckResult.RendererUnsupported(VideoRenderer.VULKAN)

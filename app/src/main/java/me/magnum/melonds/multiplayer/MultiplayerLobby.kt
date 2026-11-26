@@ -1,5 +1,6 @@
 package me.magnum.melonds.multiplayer
 
+import android.content.Context
 import android.view.KeyEvent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -87,10 +88,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import me.magnum.melonds.R
 import me.magnum.melonds.domain.model.rom.Rom
 import me.magnum.melonds.ui.romlist.composables.DsBoxArtAspectRatio
+import me.magnum.melonds.ui.romlist.composables.romDisplayName
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import me.magnum.melonds.ui.theme.SpaceGrotesk
 import me.magnum.melonds.ui.theme.watermelon
 
-private enum class LobbyDialog { NONE, CLOSE, DETAILS }
+private enum class LobbyDialog { NONE, CLOSE, DETAILS, PICK_GAME }
 
 private data class LobbyToast(val title: String, val message: String, val profile: MultiplayerProfile, val good: Boolean)
 
@@ -125,6 +130,7 @@ fun MultiplayerLobby(
     val hostName = info?.host?.nickname ?: seats.firstOrNull { it.host }?.profile?.nickname ?: profile.nickname
     val duplicate = seats.any { !it.local && it.status != 4 && it.profile.nickname.equals(profile.nickname, ignoreCase = true) }
     var dialog by remember { mutableStateOf(LobbyDialog.NONE) }
+    var guestSelectedRom by remember { mutableStateOf<Rom?>(null) }
     var localRom by remember { mutableStateOf<Rom?>(null) }
     var toast by remember { mutableStateOf<LobbyToast?>(null) }
     var lastToast by remember { mutableStateOf<LobbyToast?>(null) }
@@ -132,8 +138,8 @@ fun MultiplayerLobby(
     val known = remember { mutableStateMapOf<String, Int>() }
     val primary = remember { FocusRequester() }
 
-    LaunchedEffect(info?.game, roms) {
-        localRom = viewModel.find(info?.game)
+    LaunchedEffect(info?.game, roms, guestSelectedRom) {
+        localRom = guestSelectedRom ?: viewModel.find(info?.game) ?: roms.firstOrNull()
         if (!host) viewModel.shareGame(localRom != null)
     }
     LaunchedEffect(seats) {
@@ -276,8 +282,7 @@ fun MultiplayerLobby(
                             info.play == MultiplayerRoom.Play.CHAT -> stringResource(if (bios) R.string.mp_chat_guest else R.string.mp_bios_needed) to bios
                             info.play == MultiplayerRoom.Play.DOWNLOAD -> stringResource(if (bios) R.string.mp_download_guest else R.string.mp_bios_needed) to bios
                             info.game == null -> stringResource(R.string.mp_waiting_host, hostName) to false
-                            localRom != null -> stringResource(R.string.mp_have_game, hostName) to true
-                            else -> stringResource(R.string.mp_missing_game) to false
+                            else -> checkCrossTitleCompatibility(context, info.game, localRom)
                         }
                         val openable = when (info?.play) {
                             MultiplayerRoom.Play.ROM -> localRom != null
@@ -289,7 +294,15 @@ fun MultiplayerLobby(
                             rom = localRom,
                             subtitle = subtitle,
                             good = good,
-                            onClick = { if (openable) openGuest(info) else if (!bios) actions.openBiosSettings() },
+                            onClick = {
+                                if (!host && info?.play == MultiplayerRoom.Play.ROM) {
+                                    dialog = LobbyDialog.PICK_GAME
+                                } else if (openable) {
+                                    openGuest(info)
+                                } else if (!bios) {
+                                    actions.openBiosSettings()
+                                }
+                            },
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             action = if (openable) stringResource(R.string.mp_open_now) else null,
                             focus = primary,
@@ -354,6 +367,15 @@ fun MultiplayerLobby(
                 onDismiss = { dialog = LobbyDialog.NONE },
             )
             LobbyDialog.DETAILS -> DetailsOverlay(info) { dialog = LobbyDialog.NONE }
+            LobbyDialog.PICK_GAME -> GamePickerOverlay(
+                roms = roms,
+                onSelect = { selected: Rom ->
+                    guestSelectedRom = selected
+                    localRom = selected
+                    dialog = LobbyDialog.NONE
+                },
+                onDismiss = { dialog = LobbyDialog.NONE }
+            )
             LobbyDialog.NONE -> Unit
         }
         if (busy) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)), contentAlignment = Alignment.Center) {
@@ -550,6 +572,62 @@ private fun DetailsOverlay(info: MultiplayerRoom.Info?, onDismiss: () -> Unit) {
         if (info?.network?.isNotEmpty() == true) CredentialRow(stringResource(R.string.mp_network), info.network)
         MenuTile(onDismiss, Modifier.fillMaxWidth().height(48.dp).focusRequester(focus)) {
             TileTitle(stringResource(R.string.mp_back_room), Modifier.weight(1f))
+        }
+    }
+}
+
+private fun checkCrossTitleCompatibility(context: Context, hostGame: MultiplayerRoom.Game?, guestRom: Rom?): Pair<String, Boolean> {
+    if (guestRom == null) return context.getString(R.string.mp_missing_game) to false
+    if (hostGame == null) return (guestRom.config.customName ?: guestRom.name) to true
+
+    val hostCode = hostGame.code.uppercase()
+    val guestCode = (guestRom.cartridge?.gameCode ?: "").uppercase()
+
+    fun isGen4(code: String) = code.startsWith("ADA") || code.startsWith("APA") || code.startsWith("CPU") || code.startsWith("IPG") || code.startsWith("IPK")
+    fun isGen5(code: String) = code.startsWith("IRB") || code.startsWith("IRA") || code.startsWith("IRE") || code.startsWith("IRD")
+
+    val isSameGen = (isGen4(hostCode) && isGen4(guestCode)) || (isGen5(hostCode) && isGen5(guestCode)) || (hostCode == guestCode)
+
+    return if (isSameGen) {
+        context.getString(R.string.mp_have_game, hostGame.title) to true
+    } else {
+        context.getString(R.string.mp_cross_title_warning) to true
+    }
+}
+
+@Composable
+private fun GamePickerOverlay(
+    roms: List<Rom>,
+    onSelect: (Rom) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = watermelon
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    MultiplayerSheet(onDismiss, Modifier.widthIn(max = 580.dp).heightIn(max = 480.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+            Text(stringResource(R.string.mp_pick_guest_game), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 21.sp,
+                letterSpacing = (-0.3).sp, modifier = Modifier.weight(1f))
+        }
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+        ) {
+            items(roms, key = { it.uri.toString() }) { item ->
+                val name = romDisplayName(item)
+                Pressable(
+                    onClick = { onSelect(item) },
+                    modifier = Modifier.fillMaxWidth().aspectRatio(DsBoxArtAspectRatio),
+                    label = name,
+                ) {
+                    GameArt(item, name, Modifier.fillMaxSize(), initials = 20.sp)
+                }
+            }
+        }
+        MenuTile(onDismiss, Modifier.fillMaxWidth().height(48.dp).focusRequester(focus)) {
+            TileTitle(stringResource(R.string.cancel), Modifier.weight(1f))
         }
     }
 }
