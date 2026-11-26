@@ -1,6 +1,7 @@
 package me.magnum.melonds.multiplayer
 
 import android.content.Context
+import android.widget.Toast
 import android.view.KeyEvent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -189,18 +190,22 @@ fun MultiplayerLobby(
     }
 
     fun openGuest(current: MultiplayerRoom.Info?) {
+        val selectedRom = guestSelectedRom ?: localRom
         when (current?.play) {
             MultiplayerRoom.Play.DOWNLOAD, MultiplayerRoom.Play.CHAT -> if (bios) actions.launchFirmware() else actions.openBiosSettings()
-            MultiplayerRoom.Play.ROM -> localRom?.let(actions.launchRom)
-            MultiplayerRoom.Play.CROSS_TITLE -> {
-                val romToLaunch = guestSelectedRom ?: localRom
-                if (romToLaunch != null) {
-                    actions.launchRom(romToLaunch)
+            MultiplayerRoom.Play.ROM, MultiplayerRoom.Play.CROSS_TITLE -> {
+                if (selectedRom != null) {
+                    try {
+                        actions.launchRom(selectedRom)
+                    } catch (e: Exception) {
+                        android.util.Log.e("MultiplayerLobby", "Error launching ROM", e)
+                        Toast.makeText(context, context.getString(R.string.phantom_peer_rom_invalid), Toast.LENGTH_SHORT).show()
+                    }
                 } else {
                     dialog = LobbyDialog.PICK_GAME
                 }
             }
-            null -> if (bios) actions.launchFirmware()
+            null -> if (selectedRom != null) actions.launchRom(selectedRom) else if (bios) actions.launchFirmware()
         }
     }
 
@@ -217,8 +222,13 @@ fun MultiplayerLobby(
                 viewModel.starts.collect { startInfo ->
                     if (startInfo.play != MultiplayerRoom.Play.CROSS_TITLE) {
                         openGuest(startInfo)
-                    } else if (guestSelectedRom == null) {
-                        dialog = LobbyDialog.PICK_GAME
+                    } else {
+                        val chosen = guestSelectedRom ?: localRom
+                        if (chosen != null) {
+                            openGuest(startInfo)
+                        } else {
+                            dialog = LobbyDialog.PICK_GAME
+                        }
                     }
                 }
             }
@@ -311,10 +321,11 @@ fun MultiplayerLobby(
                             subtitle = subtitle,
                             good = good,
                             onClick = {
-                                if (!host && (info?.play == MultiplayerRoom.Play.ROM || info?.play == MultiplayerRoom.Play.CROSS_TITLE)) {
-                                    dialog = LobbyDialog.PICK_GAME
-                                } else if (openable) {
+                                val selectedRom = guestSelectedRom ?: localRom
+                                if (openable && selectedRom != null) {
                                     openGuest(info)
+                                } else if (!host) {
+                                    dialog = LobbyDialog.PICK_GAME
                                 } else if (!bios) {
                                     actions.openBiosSettings()
                                 }
@@ -389,6 +400,14 @@ fun MultiplayerLobby(
                     guestSelectedRom = selected
                     localRom = selected
                     dialog = LobbyDialog.NONE
+                    if (inGame || info?.play == MultiplayerRoom.Play.CROSS_TITLE) {
+                        try {
+                            actions.launchRom(selected)
+                        } catch (e: Exception) {
+                            android.util.Log.e("MultiplayerLobby", "Error launching selected ROM", e)
+                            Toast.makeText(context, context.getString(R.string.phantom_peer_rom_invalid), Toast.LENGTH_SHORT).show()
+                        }
+                    }
                 },
                 onDismiss = { dialog = LobbyDialog.NONE }
             )
