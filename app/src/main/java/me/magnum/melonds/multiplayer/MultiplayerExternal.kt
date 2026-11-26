@@ -161,6 +161,7 @@ private fun ExternalHints(vararg hints: Pair<String, String>) {
 @Composable
 private fun modeTitle(play: MultiplayerRoom.Play): String = stringResource(when (play) {
     MultiplayerRoom.Play.ROM -> R.string.mp_play_rom
+    MultiplayerRoom.Play.CROSS_TITLE -> R.string.mp_play_cross_title
     MultiplayerRoom.Play.DOWNLOAD -> R.string.mp_play_download
     MultiplayerRoom.Play.CHAT -> R.string.mp_play_chat
 })
@@ -236,6 +237,7 @@ private fun ExternalMode(focus: MultiplayerFocus.Mode) {
             modifier = Modifier.padding(top = 6.dp))
         Text(stringResource(when (focus.play) {
             MultiplayerRoom.Play.ROM -> R.string.mp_play_rom_desc
+            MultiplayerRoom.Play.CROSS_TITLE -> R.string.mp_play_cross_title_desc
             MultiplayerRoom.Play.DOWNLOAD -> R.string.mp_play_download_desc
             MultiplayerRoom.Play.CHAT -> R.string.mp_play_chat_desc
         }), color = Color.White.copy(alpha = 0.6f), fontSize = 13.5.sp, lineHeight = 20.sp, textAlign = TextAlign.Center,
@@ -243,6 +245,7 @@ private fun ExternalMode(focus: MultiplayerFocus.Mode) {
         ExternalMeta(stringResource(when {
             focus.locked -> R.string.mp_meta_chat_locked
             focus.play == MultiplayerRoom.Play.ROM -> R.string.mp_meta_rom
+            focus.play == MultiplayerRoom.Play.CROSS_TITLE -> R.string.mp_meta_cross_title
             focus.play == MultiplayerRoom.Play.DOWNLOAD -> R.string.mp_meta_download
             else -> R.string.mp_meta_chat
         }).uppercase(), color = if (focus.locked) colors.goldText else colors.appText)

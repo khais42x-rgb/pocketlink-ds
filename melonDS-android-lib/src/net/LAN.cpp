@@ -1329,7 +1329,7 @@ u16 LAN::SendWMService(u16 peers, const u8* data, u16 length)
     for (int i = 0; i < 16; i++)
     {
         if (!(peers & (1u << i))) continue;
-        ENetPacket* packet = enet_packet_create(nullptr, 8 + length, ENET_PACKET_FLAG_RELIABLE);
+        ENetPacket* packet = enet_packet_create(nullptr, 8 + length, ENET_PACKET_FLAG_UNSEQUENCED);
         if (!packet) continue;
         const u8 header[] = {Cmd_WMServiceData, WMServiceVersion, static_cast<u8>(MyPlayer.ID), 0,
                              static_cast<u8>(length), static_cast<u8>(length >> 8), 0, 0};
@@ -1422,8 +1422,7 @@ int LAN::SendPacketGeneric(u32 type, u8* packet, int len, u64 timestamp)
 
     // TODO make the reliable part optional?
     //u32 flags = ENET_PACKET_FLAG_RELIABLE;
-    u32 flags = (type & 0xFFFF) == 2 ? ENET_PACKET_FLAG_UNSEQUENCED
-        : type == 4 ? 0 : ENET_PACKET_FLAG_RELIABLE;
+    u32 flags = ENET_PACKET_FLAG_UNSEQUENCED;
 
     ENetPacket* enetpacket = enet_packet_create(nullptr, sizeof(MPPacketHeader)+len, flags);
     if (!enetpacket) return 0;

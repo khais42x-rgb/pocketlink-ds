@@ -191,7 +191,7 @@ fun MultiplayerLobby(
     fun openGuest(current: MultiplayerRoom.Info?) {
         when (current?.play) {
             MultiplayerRoom.Play.DOWNLOAD, MultiplayerRoom.Play.CHAT -> if (bios) actions.launchFirmware() else actions.openBiosSettings()
-            MultiplayerRoom.Play.ROM -> localRom?.let(actions.launchRom)
+            MultiplayerRoom.Play.ROM, MultiplayerRoom.Play.CROSS_TITLE -> localRom?.let(actions.launchRom)
             null -> if (bios) actions.launchFirmware()
         }
     }
@@ -269,6 +269,7 @@ fun MultiplayerLobby(
                             subtitle = info?.let {
                                 stringResource(R.string.mp_game_change, stringResource(when (it.play) {
                                     MultiplayerRoom.Play.ROM -> R.string.mp_play_rom
+                                    MultiplayerRoom.Play.CROSS_TITLE -> R.string.mp_play_cross_title
                                     MultiplayerRoom.Play.DOWNLOAD -> R.string.mp_play_download
                                     MultiplayerRoom.Play.CHAT -> R.string.mp_play_chat
                                 }))
@@ -286,7 +287,7 @@ fun MultiplayerLobby(
                             else -> checkCrossTitleCompatibility(context, info.game, localRom)
                         }
                         val openable = when (info?.play) {
-                            MultiplayerRoom.Play.ROM -> localRom != null
+                            MultiplayerRoom.Play.ROM, MultiplayerRoom.Play.CROSS_TITLE -> localRom != null
                             null -> bios
                             else -> bios
                         }
@@ -296,7 +297,7 @@ fun MultiplayerLobby(
                             subtitle = subtitle,
                             good = good,
                             onClick = {
-                                if (!host && info?.play == MultiplayerRoom.Play.ROM) {
+                                if (!host && (info?.play == MultiplayerRoom.Play.ROM || info?.play == MultiplayerRoom.Play.CROSS_TITLE)) {
                                     dialog = LobbyDialog.PICK_GAME
                                 } else if (openable) {
                                     openGuest(info)

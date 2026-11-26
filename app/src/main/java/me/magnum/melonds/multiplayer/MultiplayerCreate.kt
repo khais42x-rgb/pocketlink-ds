@@ -293,18 +293,19 @@ private fun ModeStep(play: MultiplayerRoom.Play, bios: Boolean, onBios: () -> Un
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val chatLocked = !bios
-    Row(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Column(Modifier.width(300.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1.2f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Mono(stringResource(R.string.mp_how_play).trimEnd('?', '¿').trimStart('¿').uppercase(), Modifier.padding(start = 2.dp, bottom = 2.dp))
             listOf(
                 Triple(MultiplayerRoom.Play.ROM, Icons.Filled.SportsEsports, R.string.mp_play_rom),
+                Triple(MultiplayerRoom.Play.CROSS_TITLE, Icons.Filled.Group, R.string.mp_play_cross_title),
                 Triple(MultiplayerRoom.Play.DOWNLOAD, Icons.Filled.Wifi, R.string.mp_play_download),
                 Triple(MultiplayerRoom.Play.CHAT, Icons.AutoMirrored.Filled.Chat, R.string.mp_play_chat),
             ).forEach { (mode, icon, title) ->
                 val locked = mode == MultiplayerRoom.Play.CHAT && chatLocked
                 MenuTile(
                     onClick = { if (locked) onBios() else onPick(mode) },
-                    modifier = Modifier.fillMaxWidth().height(56.dp).let { if (mode == play) it.focusRequester(focus) else it }
+                    modifier = Modifier.fillMaxWidth().height(48.dp).let { if (mode == play) it.focusRequester(focus) else it }
                         .onFocusChanged { if (it.isFocused) onFocusMode(mode, locked) },
                     selected = mode == play && !locked,
                     dim = locked,
@@ -320,24 +321,26 @@ private fun ModeStep(play: MultiplayerRoom.Play, bios: Boolean, onBios: () -> Un
             }
         }
         val locked = play == MultiplayerRoom.Play.CHAT && chatLocked
-        Column(Modifier.weight(1f).fillMaxHeight().panel(colors).padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight().panel(colors).padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Mono(stringResource(R.string.mp_each_needs))
             Row(Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally)) {
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
                 (0 until 3).forEach { index -> ConsoleNeed(play, index) }
             }
             Text(
                 stringResource(when (play) {
                     MultiplayerRoom.Play.ROM -> R.string.mp_play_rom_desc
+                    MultiplayerRoom.Play.CROSS_TITLE -> R.string.mp_play_cross_title_desc
                     MultiplayerRoom.Play.DOWNLOAD -> R.string.mp_play_download_desc
                     MultiplayerRoom.Play.CHAT -> R.string.mp_play_chat_desc
                 }),
-                color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 21.sp,
+                color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 19.sp,
             )
             Mono(
                 stringResource(when {
                     locked -> R.string.mp_meta_chat_locked
                     play == MultiplayerRoom.Play.ROM -> R.string.mp_meta_rom
+                    play == MultiplayerRoom.Play.CROSS_TITLE -> R.string.mp_meta_cross_title
                     play == MultiplayerRoom.Play.DOWNLOAD -> R.string.mp_meta_download
                     else -> R.string.mp_meta_chat
                 }).uppercase(),

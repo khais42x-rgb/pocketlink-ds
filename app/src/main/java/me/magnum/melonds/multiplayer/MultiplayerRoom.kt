@@ -46,7 +46,7 @@ object MultiplayerRoom {
     const val CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 
     enum class Play(val id: String) {
-        ROM("rom"), DOWNLOAD("download"), CHAT("chat");
+        ROM("rom"), CROSS_TITLE("crosstitle"), DOWNLOAD("download"), CHAT("chat");
 
         companion object {
             fun of(id: String?): Play = entries.firstOrNull { it.id == id } ?: ROM

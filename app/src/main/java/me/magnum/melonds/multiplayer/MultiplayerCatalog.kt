@@ -13,7 +13,7 @@ internal class MultiplayerCatalog(resources: Resources) {
     ) {
         fun players(play: MultiplayerRoom.Play): Int = when (play) {
             MultiplayerRoom.Play.DOWNLOAD -> singleCard
-            MultiplayerRoom.Play.ROM -> multiCard
+            MultiplayerRoom.Play.ROM, MultiplayerRoom.Play.CROSS_TITLE -> multiCard
             MultiplayerRoom.Play.CHAT -> 0
         }
     }

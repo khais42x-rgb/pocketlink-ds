@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">PocketLink DS v0.1.4</string>
+    <string name="app_name">PocketLink DS v0.1.5</string>
     
     <string name="ok">Ok</string>
     <string name="yes">Sí</string>
@@ -689,6 +689,9 @@
     <string name="freedreno_restart">Reinicia WatermelonDS para guardar y aplicar este cambio.</string>
     <string name="mp_cross_title_warning">Sala entre juegos (verifica compatibilidad)</string>
     <string name="mp_pick_guest_game">Elige tu juego para esta sala</string>
+    <string name="mp_play_cross_title">Juegos distintos (Entre títulos)</string>
+    <string name="mp_play_cross_title_desc">Cada consola abre su propio juego compatible, como Platino y Plata Alma.</string>
+    <string name="mp_meta_cross_title">Cada jugador elige su propio juego · DS Local Inalámbrico</string>
     <string name="mp_join_same_game">Unirse con el mismo juego</string>
     <string name="mp_join_different_game">Unirse con un juego distinto</string>
     <string name="freedreno_restart_button">Reiniciar</string>
