@@ -220,15 +220,8 @@ fun MultiplayerLobby(
         if (!host) {
             lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 viewModel.starts.collect { startInfo ->
-                    if (startInfo.play != MultiplayerRoom.Play.CROSS_TITLE) {
+                    if (startInfo.play == MultiplayerRoom.Play.DOWNLOAD || startInfo.play == MultiplayerRoom.Play.CHAT) {
                         openGuest(startInfo)
-                    } else {
-                        val chosen = guestSelectedRom ?: localRom
-                        if (chosen != null) {
-                            openGuest(startInfo)
-                        } else {
-                            dialog = LobbyDialog.PICK_GAME
-                        }
                     }
                 }
             }
@@ -307,13 +300,8 @@ fun MultiplayerLobby(
                             info == null -> stringResource(R.string.mp_waiting_host, hostName) to false
                             info.play == MultiplayerRoom.Play.CHAT -> stringResource(if (bios) R.string.mp_chat_guest else R.string.mp_bios_needed) to bios
                             info.play == MultiplayerRoom.Play.DOWNLOAD -> stringResource(if (bios) R.string.mp_download_guest else R.string.mp_bios_needed) to bios
-                            info.game == null -> stringResource(R.string.mp_waiting_host, hostName) to false
-                            else -> checkCrossTitleCompatibility(context, info.game, localRom)
-                        }
-                        val openable = when (info?.play) {
-                            MultiplayerRoom.Play.ROM, MultiplayerRoom.Play.CROSS_TITLE -> localRom != null
-                            null -> bios
-                            else -> bios
+                            MultiplayerSession.active || connected >= 2 -> stringResource(R.string.mp_connected_open_any) to true
+                            else -> stringResource(R.string.mp_waiting_host, hostName) to false
                         }
                         GameCard(
                             info = info,
@@ -322,16 +310,14 @@ fun MultiplayerLobby(
                             good = good,
                             onClick = {
                                 val selectedRom = guestSelectedRom ?: localRom
-                                if (openable && selectedRom != null) {
+                                if (selectedRom != null) {
                                     openGuest(info)
-                                } else if (!host) {
+                                } else {
                                     dialog = LobbyDialog.PICK_GAME
-                                } else if (!bios) {
-                                    actions.openBiosSettings()
                                 }
                             },
                             modifier = Modifier.weight(1f).fillMaxHeight(),
-                            action = if (openable) stringResource(R.string.mp_open_now) else null,
+                            action = stringResource(R.string.mp_launch_game),
                             focus = primary,
                         )
                     }

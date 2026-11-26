@@ -12,8 +12,49 @@ import java.security.SecureRandom
 
 object MultiplayerSession {
     private val operations = Mutex()
+    private var wifiLock: android.net.wifi.WifiManager.WifiLock? = null
+    private var wakeLock: android.os.PowerManager.WakeLock? = null
 
     val active: Boolean get() = MultiplayerNative.active()
+
+    private fun acquireLocks(context: Context) {
+        val app = context.applicationContext
+        try {
+            if (wifiLock == null) {
+                val wifiManager = app.getSystemService(Context.WIFI_SERVICE) as? android.net.wifi.WifiManager
+                val mode = if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    android.net.wifi.WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                } else {
+                    @Suppress("DEPRECATION")
+                    android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF
+                }
+                wifiLock = wifiManager?.createWifiLock(mode, "PocketLinkDS:LowLatencyWifiLock")?.apply {
+                    setReferenceCounted(false)
+                    acquire()
+                }
+            }
+            if (wakeLock == null) {
+                val powerManager = app.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+                wakeLock = powerManager?.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "PocketLinkDS:WakeLock")?.apply {
+                    setReferenceCounted(false)
+                    acquire(15 * 60 * 1000L)
+                }
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("MultiplayerSession", "Could not acquire low latency locks", e)
+        }
+    }
+
+    private fun releaseLocks() {
+        try {
+            wifiLock?.let { if (it.isHeld) it.release() }
+            wifiLock = null
+            wakeLock?.let { if (it.isHeld) it.release() }
+            wakeLock = null
+        } catch (e: Exception) {
+            android.util.Log.w("MultiplayerSession", "Could not release locks", e)
+        }
+    }
 
     fun configureRenderer(configuration: RendererConfiguration): RendererConfiguration {
         if (!active && me.magnum.melonds.multiplayer.phantom.PhantomPlayer.current == null) return configuration
@@ -40,8 +81,10 @@ object MultiplayerSession {
             val player = name.trim().toByteArray(Charsets.UTF_8)
             require(player.isNotEmpty() && player.size <= 31)
             if (guestRoute != null) {
-                return@withLock MultiplayerNative.start(2, player, guestRoute.owner.hostAddress.orEmpty().toByteArray(Charsets.UTF_8),
+                val code = MultiplayerNative.start(2, player, guestRoute.owner.hostAddress.orEmpty().toByteArray(Charsets.UTF_8),
                     mac(context.applicationContext), maximum, guestRoute.local.address, guestRoute.interfaceIndex)
+                if (code == 0) acquireLocks(context)
+                return@withLock code
             }
             MultiplayerDirectNetwork.checkAvailable(context)
             val stopped = MultiplayerNative.stop()
@@ -51,7 +94,7 @@ object MultiplayerSession {
                 MultiplayerDirectNetwork.create(context, code)
                 val route = checkNotNull(MultiplayerDirectNetwork.current).route
                 val result = MultiplayerNative.start(1, player, byteArrayOf(), mac(context.applicationContext), maximum, route.local.address, route.interfaceIndex)
-                if (result != 0) MultiplayerDirectNetwork.stop()
+                if (result != 0) MultiplayerDirectNetwork.stop() else acquireLocks(context)
                 result
             } catch (error: Throwable) {
                 withContext(NonCancellable) { MultiplayerDirectNetwork.stop() }
@@ -62,6 +105,7 @@ object MultiplayerSession {
 
     suspend fun stop(): Int = withContext(Dispatchers.IO) {
         operations.withLock {
+            releaseLocks()
             val result = MultiplayerNative.stop()
             if (result == 0) {
                 try {
