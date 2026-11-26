@@ -191,7 +191,15 @@ fun MultiplayerLobby(
     fun openGuest(current: MultiplayerRoom.Info?) {
         when (current?.play) {
             MultiplayerRoom.Play.DOWNLOAD, MultiplayerRoom.Play.CHAT -> if (bios) actions.launchFirmware() else actions.openBiosSettings()
-            MultiplayerRoom.Play.ROM, MultiplayerRoom.Play.CROSS_TITLE -> localRom?.let(actions.launchRom)
+            MultiplayerRoom.Play.ROM -> localRom?.let(actions.launchRom)
+            MultiplayerRoom.Play.CROSS_TITLE -> {
+                val romToLaunch = guestSelectedRom ?: localRom
+                if (romToLaunch != null) {
+                    actions.launchRom(romToLaunch)
+                } else {
+                    dialog = LobbyDialog.PICK_GAME
+                }
+            }
             null -> if (bios) actions.launchFirmware()
         }
     }
@@ -206,7 +214,13 @@ fun MultiplayerLobby(
     LaunchedEffect(host) {
         if (!host) {
             lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                viewModel.starts.collect { openGuest(it) }
+                viewModel.starts.collect { startInfo ->
+                    if (startInfo.play != MultiplayerRoom.Play.CROSS_TITLE) {
+                        openGuest(startInfo)
+                    } else if (guestSelectedRom == null) {
+                        dialog = LobbyDialog.PICK_GAME
+                    }
+                }
             }
         }
     }
