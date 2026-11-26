@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">PocketLink DS v0.2.2</string>
+    <string name="app_name">PocketLink DS v0.2.3</string>
     
     <string name="ok">Ok</string>
     <string name="yes">Sí</string>
@@ -695,7 +695,12 @@
     <string name="mp_join_same_game">Unirse con el mismo juego</string>
     <string name="mp_join_different_game">Unirse con un juego distinto</string>
     <string name="mp_connected_open_any">Conectado — Abre cualquier juego</string>
-    <string name="mp_launch_game">Iniciar un juego</string>
+    <string name="mp_launch_game">Iniciar juego</string>
+    <string name="mp_select_change_game">Elegir / Cambiar juego</string>
+    <string name="mp_select_game_to_play">Sin juego elegido — Toca para elegir</string>
+    <string name="mp_selected_game_label">Juego Seleccionado</string>
+    <string name="mp_select_game_btn">Elegir Juego</string>
+    <string name="mp_change_game_btn">Cambiar Juego</string>
     <string name="freedreno_restart_button">Reiniciar</string>
     <string name="freedreno_save_failed">No se pudo guardar el ajuste. Pulsa Reiniciar para volver a intentarlo.</string>
     <string name="video_vulkan_driver_import_other_gpu">Instala un ZIP de un driver Vulkan compatible con tu GPU. Si el driver no se puede abrir, el emulador usa el del sistema.</string>

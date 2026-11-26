@@ -616,7 +616,7 @@ private fun checkCrossTitleCompatibility(context: Context, hostGame: Multiplayer
 }
 
 @Composable
-private fun GamePickerOverlay(
+internal fun GamePickerOverlay(
     roms: List<Rom>,
     onSelect: (Rom) -> Unit,
     onDismiss: () -> Unit,

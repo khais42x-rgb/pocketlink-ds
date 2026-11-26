@@ -276,6 +276,15 @@ class MultiplayerViewModel @Inject constructor(
 
     private suspend fun resolveHostSelection(play: MultiplayerRoom.Play, rom: Rom?, showAll: Boolean): MultiplayerRoom.Game? {
         if (play == MultiplayerRoom.Play.CHAT) return null
+        if (play == MultiplayerRoom.Play.CROSS_TITLE || rom == null) {
+            val current = rom ?: roms.value.firstOrNull()
+            return if (current != null) {
+                val id = sourceInfo(current)?.cartridge
+                MultiplayerRoom.Game(current.config.customName ?: current.name, id?.gameCode.orEmpty(), current.fileName)
+            } else {
+                MultiplayerRoom.Game("DS Game", "", "")
+            }
+        }
         val game = withContext(Dispatchers.IO) {
             val current = roms.value.firstOrNull { it.uri == rom?.uri } ?: return@withContext null
             val id = sourceInfo(current)?.cartridge

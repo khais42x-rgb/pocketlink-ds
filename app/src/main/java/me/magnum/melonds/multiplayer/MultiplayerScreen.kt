@@ -1,5 +1,6 @@
 package me.magnum.melonds.multiplayer
 
+import androidx.compose.material.icons.filled.SportsEsports
 import android.view.KeyEvent
 import android.os.Build
 import androidx.compose.foundation.layout.ColumnScope
@@ -361,6 +362,19 @@ fun MultiplayerHub(
     val failure by viewModel.failure.collectAsState()
     val library by viewModel.roms.collectAsState()
     val focus = remember { FocusRequester() }
+    var hubSelectedRom by remember { mutableStateOf<Rom?>(null) }
+    var showPickerSheet by remember { mutableStateOf(false) }
+
+    if (showPickerSheet) {
+        GamePickerOverlay(
+            roms = library,
+            onSelect = { selected ->
+                hubSelectedRom = selected
+                showPickerSheet = false
+            },
+            onDismiss = { showPickerSheet = false }
+        )
+    }
 
     BackHandler { onBack() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
@@ -394,6 +408,23 @@ fun MultiplayerHub(
                 Icon(Icons.Filled.Keyboard, null, tint = colors.text, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 TileTitle(stringResource(R.string.mp_enter_code), Modifier.weight(1f))
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val selectedTitle = hubSelectedRom?.let { it.config.customName ?: it.name } ?: stringResource(R.string.mp_select_game_to_play)
+            MenuTile({ showPickerSheet = true }, Modifier.fillMaxWidth().height(52.dp)) {
+                Icon(Icons.Filled.SportsEsports, null, tint = colors.green, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Mono(stringResource(R.string.mp_selected_game_label).uppercase(), color = colors.text2, size = 10.sp)
+                    Text(selectedTitle, color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Pressable(
+                    onClick = { showPickerSheet = true },
+                    modifier = Modifier.height(34.dp).clip(RoundedCornerShape(17.dp)).background(colors.surface2).border(1.dp, colors.text.copy(alpha = 0.2f), RoundedCornerShape(17.dp)).padding(horizontal = 12.dp)
+                ) {
+                    Text(stringResource(if (hubSelectedRom != null) R.string.mp_change_game_btn else R.string.mp_select_game_btn), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
             }
         }
         Column(Modifier.weight(1f).padding(start = 16.dp, top = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

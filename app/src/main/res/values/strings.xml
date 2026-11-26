@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">PocketLink DS v0.2.2</string>
+    <string name="app_name">PocketLink DS v0.2.3</string>
 
     <string name="ok">OK</string>
     <string name="yes">Yes</string>
@@ -1195,7 +1195,12 @@
     <string name="mp_join_same_game" tools:ignore="MissingTranslation">Join with Same Game</string>
     <string name="mp_join_different_game" tools:ignore="MissingTranslation">Join with Different Game</string>
     <string name="mp_connected_open_any" tools:ignore="MissingTranslation">Connected — Open Any Game</string>
-    <string name="mp_launch_game" tools:ignore="MissingTranslation">Launch a Game</string>
+    <string name="mp_launch_game" tools:ignore="MissingTranslation">Launch Game</string>
+    <string name="mp_select_change_game" tools:ignore="MissingTranslation">Select / Change Game</string>
+    <string name="mp_select_game_to_play" tools:ignore="MissingTranslation">No Game Selected — Tap to Choose</string>
+    <string name="mp_selected_game_label" tools:ignore="MissingTranslation">Selected Game</string>
+    <string name="mp_select_game_btn" tools:ignore="MissingTranslation">Select Game</string>
+    <string name="mp_change_game_btn" tools:ignore="MissingTranslation">Change Game</string>
     <string name="freedreno_name_fd_dev_features" translatable="false">FD_DEV_FEATURES</string>
     <string name="freedreno_name_tu_debug" translatable="false">TU_DEBUG</string>
     <string name="freedreno_name_fd_mesa_debug" translatable="false">FD_MESA_DEBUG</string>
