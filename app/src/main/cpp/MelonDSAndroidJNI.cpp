@@ -3336,7 +3336,7 @@ void* emulate(void*)
                 const auto budgetClock = std::chrono::steady_clock::now();
                 const double remainingMs = lastTick + frameLimitError
                     + 1000.0 / targetFps.load(std::memory_order_relaxed) - getCurrentMillis();
-                if (remainingMs > 0.0)
+                if (remainingMs > 0.0 && !multiplayerActive)
                     wmFrameDeadline = std::chrono::duration_cast<std::chrono::microseconds>(
                         budgetClock.time_since_epoch()).count() + static_cast<u64>(remainingMs * 1000.0);
             }

@@ -120,7 +120,7 @@ fun MultiplayerCreate(
     val current = viewModel.room.collectAsState().value?.info
     var play by rememberSaveable { mutableStateOf(current?.play ?: MultiplayerRoom.Play.ROM) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
-    var showAll by rememberSaveable(play) { mutableStateOf(false) }
+    var showAll by rememberSaveable(play) { mutableStateOf(play == MultiplayerRoom.Play.CROSS_TITLE) }
     var filter by rememberSaveable { mutableIntStateOf(0) }
     var step by rememberSaveable { mutableIntStateOf(0) }
     val steps = if (play == MultiplayerRoom.Play.CHAT) listOf(0) else listOf(0, 1)
@@ -128,7 +128,7 @@ fun MultiplayerCreate(
     var query by rememberSaveable { mutableStateOf("") }
     val catalog by produceState<MultiplayerCatalog?>(null, viewModel) { value = viewModel.gameCatalog() }
     val eligible = remember(roms, play, showAll, catalog) {
-        if (showAll) roms else roms.filter { (catalog?.get(it)?.players(play) ?: 0) >= 2 }
+        if (showAll || play == MultiplayerRoom.Play.CROSS_TITLE) roms else roms.filter { (catalog?.get(it)?.players(play) ?: 0) >= 2 }
     }
     val shown = remember(eligible, query, filter) {
         when {
@@ -190,7 +190,14 @@ fun MultiplayerCreate(
 
     Column(Modifier.fillMaxSize()) {
         MultiplayerHeader(
-            title = stringResource(if (step == 0) R.string.mp_create_title else if (play == MultiplayerRoom.Play.DOWNLOAD) R.string.mp_play_download else R.string.mp_play_rom),
+            title = stringResource(
+                if (step == 0) R.string.mp_create_title
+                else when (play) {
+                    MultiplayerRoom.Play.CROSS_TITLE -> R.string.mp_play_cross_title
+                    MultiplayerRoom.Play.DOWNLOAD -> R.string.mp_play_download
+                    else -> R.string.mp_play_rom
+                }
+            ),
             onBack = { back() },
         ) {
             if (step == 0) {

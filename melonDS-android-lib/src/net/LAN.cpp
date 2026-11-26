@@ -1422,7 +1422,8 @@ int LAN::SendPacketGeneric(u32 type, u8* packet, int len, u64 timestamp)
 
     // TODO make the reliable part optional?
     //u32 flags = ENET_PACKET_FLAG_RELIABLE;
-    u32 flags = (type & 0xFFFF) == 2 ? ENET_PACKET_FLAG_UNSEQUENCED
+    u32 flags = (type == 1 || (type & 0xFFFF) == 2 || type == 3)
+        ? ENET_PACKET_FLAG_UNSEQUENCED
         : type == 4 ? 0 : ENET_PACKET_FLAG_RELIABLE;
 
     ENetPacket* enetpacket = enet_packet_create(nullptr, sizeof(MPPacketHeader)+len, flags);

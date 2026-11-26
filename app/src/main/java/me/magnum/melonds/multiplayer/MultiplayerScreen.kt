@@ -1,5 +1,7 @@
 package me.magnum.melonds.multiplayer
 
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.SportsEsports
 import android.view.KeyEvent
 import android.os.Build
 import androidx.compose.foundation.layout.ColumnScope
@@ -189,7 +191,7 @@ fun MultiplayerScreen(viewModel: MultiplayerViewModel, pad: SharedFlow<Int>, act
                 onCreate = { go(MultiplayerPage.CREATE) },
                 onCode = { go(MultiplayerPage.JOIN) },
                 onProfile = { go(MultiplayerPage.PROFILE) },
-                onJoin = { join(it, MultiplayerPage.HUB) },
+                onJoin = { nearby, pickDifferent -> join(nearby, MultiplayerPage.HUB, pickDifferent) },
                 onBack = actions.exit,
             )
             MultiplayerPage.CREATE, MultiplayerPage.EDIT -> MultiplayerCreate(
@@ -346,7 +348,7 @@ fun MultiplayerHub(
     onCreate: () -> Unit,
     onCode: () -> Unit,
     onProfile: () -> Unit,
-    onJoin: (MultiplayerViewModel.Nearby) -> Unit,
+    onJoin: (nearby: MultiplayerViewModel.Nearby, pickDifferent: Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
     val colors = watermelon
@@ -355,6 +357,26 @@ fun MultiplayerHub(
     val failure by viewModel.failure.collectAsState()
     val library by viewModel.roms.collectAsState()
     val focus = remember { FocusRequester() }
+    var selectedNearbyRoom by remember { mutableStateOf<MultiplayerViewModel.Nearby?>(null) }
+
+    if (selectedNearbyRoom != null) {
+        val targetRoom = selectedNearbyRoom!!
+        RoomJoinChoiceSheet(
+            room = targetRoom,
+            onJoinSame = {
+                val r = selectedNearbyRoom
+                selectedNearbyRoom = null
+                if (r != null) onJoin(r, false)
+            },
+            onJoinDifferent = {
+                val r = selectedNearbyRoom
+                selectedNearbyRoom = null
+                if (r != null) onJoin(r, true)
+            },
+            onDismiss = { selectedNearbyRoom = null }
+        )
+    }
+
     BackHandler { onBack() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     LaunchedEffect(pad) {
@@ -407,7 +429,7 @@ fun MultiplayerHub(
             }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(end = 16.dp)) {
                 items(nearby, key = { it.key }) { room ->
-                    RoomCard(room, matchRom(library.asSequence(), room.game), onJoin) { viewModel.focus.value = MultiplayerFocus.Room(room) }
+                    RoomCard(room, matchRom(library.asSequence(), room.game), { selectedNearbyRoom = it }) { viewModel.focus.value = MultiplayerFocus.Room(room) }
                 }
             }
         }
@@ -451,6 +473,38 @@ fun roomMeta(room: MultiplayerViewModel.Nearby): Pair<String, Color> {
         else -> colors.text2
     }
     return "${room.players}/${room.maximum} · $kind" to color
+}
+
+@Composable
+private fun RoomJoinChoiceSheet(
+    room: MultiplayerViewModel.Nearby,
+    onJoinSame: () -> Unit,
+    onJoinDifferent: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = watermelon
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    MultiplayerSheet(onDismiss, Modifier.widthIn(max = 540.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.mp_room_of, room.host.nickname), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.weight(1f))
+            AppBadge(room.app)
+        }
+        Mono(roomTitle(room).uppercase(), color = colors.goodText, size = 11.sp, spacing = 0.5.sp)
+        Spacer(Modifier.height(12.dp))
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            MenuTile(onJoinSame, Modifier.fillMaxWidth().height(52.dp).focusRequester(focus)) {
+                Icon(Icons.Filled.SportsEsports, null, tint = colors.text)
+                Spacer(Modifier.width(10.dp))
+                TileTitle(stringResource(R.string.mp_join_same_game), Modifier.weight(1f))
+            }
+            MenuTile(onJoinDifferent, Modifier.fillMaxWidth().height(52.dp)) {
+                Icon(Icons.Filled.Group, null, tint = colors.text)
+                Spacer(Modifier.width(10.dp))
+                TileTitle(stringResource(R.string.mp_join_different_game), Modifier.weight(1f))
+            }
+        }
+    }
 }
 
 @Composable
