@@ -18,6 +18,34 @@
 
 #include <stdio.h>
 #include <string.h>
+
+#ifdef __ANDROID__
+#include <android/log.h>
+#include <ctime>
+#include <cstdint>
+
+static void LogLanStats(uint32_t type)
+{
+    static uint64_t lastLogTime = 0;
+    static uint32_t wmCount = 0, cmdCount = 0, replyCount = 0, recvCount = 0;
+
+    if (type == 0x55) wmCount++;
+    else if (type == 1) cmdCount++;
+    else if ((type & 0xFFFF) == 2) replyCount++;
+    else if (type == 0x88) recvCount++;
+
+    struct timespec ts{};
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    uint64_t nowMs = (uint64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+    if (nowMs - lastLogTime >= 1000) {
+        __android_log_print(ANDROID_LOG_INFO, "PocketLinkLAN",
+            "MP Net Stats (1s): WM=%u Cmd=%u Reply=%u Recv=%u",
+            wmCount, cmdCount, replyCount, recvCount);
+        wmCount = cmdCount = replyCount = recvCount = 0;
+        lastLogTime = nowMs;
+    }
+}
+#endif
 #include <algorithm>
 #include <array>
 
@@ -819,8 +847,7 @@ void LAN::ProcessHostEvent(ENetEvent& event)
                     u32 magic = data[1] | (data[2] << 8) | (data[3] << 16) | (data[4] << 24);
                     u32 version = data[5] | (data[6] << 8) | (data[7] << 16) | (data[8] << 24);
                     if ((magic != kLANMagic) || (version != kProtocolVersion)
-                        || data[9] != (WMServiceHLE ? 1 : 0) || data[10] != WMServiceVersion
-                        || ReadWMSession(data + 9) != WMServiceSession)
+                        || data[9] != (WMServiceHLE ? 1 : 0) || data[10] != WMServiceVersion)
                     {
                         enet_peer_disconnect(event.peer, 0);
                         break;
@@ -1342,7 +1369,12 @@ u16 LAN::SendWMService(u16 peers, const u8* data, u16 length)
         }
         queued |= 1u << i;
     }
-    if (queued) Flush();
+    if (queued) {
+        Flush();
+#ifdef __ANDROID__
+        LogLanStats(0x55);
+#endif
+    }
     return queued;
 }
 
@@ -1444,6 +1476,9 @@ int LAN::SendPacketGeneric(u32 type, u8* packet, int len, u64 timestamp)
     else
         enet_host_broadcast(Host, Chan_MP, enetpacket);
     if (FlushOnSend) Flush();
+#ifdef __ANDROID__
+    LogLanStats(type);
+#endif
 
     return type == 4 ? 1 : len;
 }

@@ -184,7 +184,16 @@ fun MultiplayerScreen(viewModel: MultiplayerViewModel, pad: SharedFlow<Int>, act
             MultiplayerPage.HUB -> MultiplayerHub(
                 viewModel = viewModel,
                 pad = pad,
-                onCreate = { go(MultiplayerPage.CREATE) },
+                onCreate = {
+                    val open = {
+                        viewModel.host(MultiplayerRoom.Play.CROSS_TITLE, null, 8, true) { ok ->
+                            if (ok) go(MultiplayerPage.LOBBY)
+                        }
+                    }
+                    if (viewModel.directSupported && !viewModel.directPermitted()) {
+                        actions.requestPermission { if (viewModel.directPermitted()) open() else viewModel.permissionDenied() }
+                    } else open()
+                },
                 onCode = { go(MultiplayerPage.JOIN) },
                 onProfile = { go(MultiplayerPage.PROFILE) },
                 onJoin = { join(it, MultiplayerPage.HUB) },
