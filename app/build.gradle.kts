@@ -137,7 +137,7 @@ android {
 androidComponents {
     onVariants(selector().withName("gitHubProdDebug")) { variant ->
         // Keep prod-debug distinct from other debug/release variants.
-        variant.manifestPlaceholders.put("appName", "V44 FunDS")
+        variant.manifestPlaceholders.put("appName", "PocketLink DS")
         variant.sources.res?.addStaticSourceDirectory("src/nightly/res")
     }
 }
