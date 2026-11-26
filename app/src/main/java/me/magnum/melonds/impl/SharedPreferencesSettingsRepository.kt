@@ -574,8 +574,14 @@ class SharedPreferencesSettingsRepository(
             randomize
         }
 
+        var nickname = preferences.getString("firmware_settings_nickname", null)
+        if (nickname.isNullOrBlank() || nickname == "Player") {
+            val modelSuffix = Build.MODEL.filter { it.isLetterOrDigit() }.takeLast(4)
+            nickname = if (modelSuffix.isNotBlank()) "Player-$modelSuffix" else "Player-DS"
+        }
+
         return FirmwareConfiguration(
-                preferences.getString("firmware_settings_nickname", "Player")!!,
+                nickname,
                 preferences.getString("firmware_settings_message", "Hello!")!!,
                 preferences.getString("firmware_settings_language", "1")!!.toIntOrNull() ?: 1,
                 preferences.getInt("firmware_settings_colour", 0),

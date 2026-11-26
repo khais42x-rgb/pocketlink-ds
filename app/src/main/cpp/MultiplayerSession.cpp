@@ -536,7 +536,10 @@ uint16_t WMSend(void* owner, uint16_t peers, const uint8_t* data, uint16_t lengt
     std::lock_guard<std::mutex> lock(value.mutex);
     if (!accepts(value, owner)) return 0;
     const auto queued = value.lan->SendWMService(peers, data, length);
-    if (queued) value.socket_wake.signal();
+    if (queued) {
+        value.lan->Flush();
+        value.socket_wake.signal();
+    }
     return queued;
 }
 
