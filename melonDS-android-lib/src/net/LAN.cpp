@@ -1578,7 +1578,7 @@ u16 LAN::RecvReplies(int inst, u8* packets, u64 timestamp, u16 aidmask, const Re
         bool good = true;
         if ((header->Type & 0xFFFF) != 2)
             good = false;
-        else if (header->Timestamp < (timestamp > 32 ? timestamp - 32 : 0))
+        else if (header->Timestamp < (timestamp > 20000 ? timestamp - 20000 : 0))
             good = false;
 
         if (good)

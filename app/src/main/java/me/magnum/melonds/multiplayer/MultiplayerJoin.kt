@@ -66,7 +66,7 @@ fun MultiplayerJoin(
     viewModel: MultiplayerViewModel,
     wide: Boolean,
     pad: SharedFlow<Int>,
-    onJoin: (nearby: MultiplayerViewModel.Nearby, pickDifferent: Boolean) -> Unit,
+    onJoin: (nearby: MultiplayerViewModel.Nearby) -> Unit,
     onBack: () -> Unit,
 ) {
     val colors = watermelon
@@ -76,7 +76,7 @@ fun MultiplayerJoin(
     LaunchedEffect(code) { viewModel.focus.value = MultiplayerFocus.Code(code) }
     val keyFocus = remember { FocusRequester() }
     val foundFocus = remember { FocusRequester() }
-    fun enter(pickDifferent: Boolean = false) { found?.let { onJoin(it, pickDifferent) } }
+    fun enter() { found?.let { onJoin(it) } }
 
     BackHandler { onBack() }
     LaunchedEffect(Unit) { runCatching { keyFocus.requestFocus() } }
@@ -84,8 +84,7 @@ fun MultiplayerJoin(
         pad.collect {
             when (it) {
                 KeyEvent.KEYCODE_BUTTON_X -> code = code.dropLast(1)
-                KeyEvent.KEYCODE_BUTTON_START -> enter(false)
-                KeyEvent.KEYCODE_BUTTON_Y -> enter(true)
+                KeyEvent.KEYCODE_BUTTON_START -> enter()
             }
         }
     }
@@ -132,19 +131,11 @@ fun MultiplayerJoin(
                                 Mono(listOfNotNull(meta.substringBefore(" · "), roomTitle(found).takeIf { it.isNotEmpty() }?.uppercase(),
                                     meta.substringAfter(" · ")).joinToString(" · "), color = tint, size = 10.sp, spacing = 0.5.sp)
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Pressable(
-                                    onClick = { onJoin(found, false) },
-                                    modifier = Modifier.focusRequester(foundFocus).height(38.dp).clip(RoundedCornerShape(19.dp)).background(colors.red).padding(horizontal = 12.dp),
-                                ) {
-                                    Text(stringResource(R.string.mp_join_same_game), color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                }
-                                Pressable(
-                                    onClick = { onJoin(found, true) },
-                                    modifier = Modifier.height(38.dp).clip(RoundedCornerShape(19.dp)).background(colors.surface2).border(1.dp, colors.text.copy(alpha = 0.2f), RoundedCornerShape(19.dp)).padding(horizontal = 12.dp),
-                                ) {
-                                    Text(stringResource(R.string.mp_join_different_game), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                }
+                            Pressable(
+                                onClick = { onJoin(found) },
+                                modifier = Modifier.focusRequester(foundFocus).height(40.dp).clip(RoundedCornerShape(20.dp)).background(colors.red).padding(horizontal = 16.dp),
+                            ) {
+                                Text(stringResource(R.string.mp_enter), color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                             }
                         }
                     }
@@ -179,9 +170,8 @@ fun MultiplayerJoin(
         MultiplayerFooter {
             Hint("A", stringResource(R.string.mp_hint_type))
             Hint("X", stringResource(R.string.mp_hint_erase))
-            Hint("Y", stringResource(R.string.mp_join_different_game))
             Grow()
-            PillButton(stringResource(R.string.mp_join_same_game), { enter(false) }, enabled = found != null, key = "START")
+            PillButton(stringResource(R.string.mp_enter), { enter() }, enabled = found != null, key = "START")
         }
     }
 }
