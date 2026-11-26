@@ -238,7 +238,7 @@ struct Session {
             if (process_again) {
                 std::this_thread::yield();
             } else {
-                poll(descriptors, 2, 5);
+                poll(descriptors, 2, 1);
             }
             lock.lock();
         }
@@ -285,7 +285,7 @@ struct ReceiveContext {
             pollfd descriptors[2] = {{call.transport->GetSocket(), POLLIN, 0},
                                      {call.value.socket_wake.descriptors[0], POLLIN, 0}};
             call.lock.unlock();
-            const int result = poll(descriptors, 2, static_cast<int>(remaining));
+            const int result = poll(descriptors, 2, std::min<int>(static_cast<int>(remaining), 1));
             const int error = errno;
             call.lock.lock();
             if (result < 0 && error != EINTR) break;
@@ -462,7 +462,11 @@ int Send(void* owner, unsigned type, const uint8_t* data, int length, uint64_t t
     case 4: result = value.lan->SendProgress(0, timestamp); break;
     default: return 0;
     }
-    if (result > 0) value.sent++;
+    if (result > 0) {
+        value.sent++;
+        value.lan->Flush();
+        value.socket_wake.signal();
+    }
     return result;
 }
 

@@ -109,12 +109,14 @@ fun MultiplayerScreen(viewModel: MultiplayerViewModel, pad: SharedFlow<Int>, act
     }
     var page by rememberSaveable { mutableStateOf(initial) }
     var previous by rememberSaveable { mutableStateOf(MultiplayerPage.HUB) }
+    var pickDifferentGameOnJoin by rememberSaveable { mutableStateOf(false) }
     fun go(next: MultiplayerPage) {
         previous = page
         page = next
     }
 
-    fun join(nearby: MultiplayerViewModel.Nearby, fallback: MultiplayerPage) {
+    fun join(nearby: MultiplayerViewModel.Nearby, fallback: MultiplayerPage, pickDifferent: Boolean = false) {
+        pickDifferentGameOnJoin = pickDifferent
         go(MultiplayerPage.CONNECTING)
         viewModel.join(nearby) { ok ->
             page = when {
@@ -205,6 +207,7 @@ fun MultiplayerScreen(viewModel: MultiplayerViewModel, pad: SharedFlow<Int>, act
                 wide = wide,
                 pad = pad,
                 actions = actions,
+                pickDifferentGameOnEntry = pickDifferentGameOnJoin,
                 onEdit = { go(MultiplayerPage.EDIT) },
                 onProfile = { go(MultiplayerPage.PROFILE) },
                 onClosed = { page = MultiplayerPage.HUB },
@@ -213,7 +216,7 @@ fun MultiplayerScreen(viewModel: MultiplayerViewModel, pad: SharedFlow<Int>, act
                 viewModel = viewModel,
                 wide = wide,
                 pad = pad,
-                onJoin = { join(it, MultiplayerPage.JOIN) },
+                onJoin = { nearby, pickDifferent -> join(nearby, MultiplayerPage.JOIN, pickDifferent) },
                 onBack = { page = MultiplayerPage.HUB },
             )
             MultiplayerPage.CONNECTING -> MultiplayerConnecting(viewModel = viewModel, onCancel = { page = MultiplayerPage.HUB })

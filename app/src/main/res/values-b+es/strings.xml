@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">PocketLink DS v0.1.1</string>
+    <string name="app_name">PocketLink DS v0.1.2</string>
     
     <string name="ok">Ok</string>
     <string name="yes">Sí</string>
@@ -689,6 +689,8 @@
     <string name="freedreno_restart">Reinicia WatermelonDS para guardar y aplicar este cambio.</string>
     <string name="mp_cross_title_warning">Sala entre juegos (verifica compatibilidad)</string>
     <string name="mp_pick_guest_game">Elige tu juego para esta sala</string>
+    <string name="mp_join_same_game">Unirse con el mismo juego</string>
+    <string name="mp_join_different_game">Unirse con un juego distinto</string>
     <string name="freedreno_restart_button">Reiniciar</string>
     <string name="freedreno_save_failed">No se pudo guardar el ajuste. Pulsa Reiniciar para volver a intentarlo.</string>
     <string name="video_vulkan_driver_import_other_gpu">Instala un ZIP de un driver Vulkan compatible con tu GPU. Si el driver no se puede abrir, el emulador usa el del sistema.</string>

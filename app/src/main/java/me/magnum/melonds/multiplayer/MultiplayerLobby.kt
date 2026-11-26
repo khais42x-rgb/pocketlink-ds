@@ -105,6 +105,7 @@ fun MultiplayerLobby(
     wide: Boolean,
     pad: SharedFlow<Int>,
     actions: MultiplayerActions,
+    pickDifferentGameOnEntry: Boolean = false,
     onEdit: () -> Unit,
     onProfile: () -> Unit,
     onClosed: () -> Unit,
@@ -129,7 +130,7 @@ fun MultiplayerLobby(
     val closed = room?.closed == true || (!host && seats.isNotEmpty() && seats.none { it.host && it.status != 4 })
     val hostName = info?.host?.nickname ?: seats.firstOrNull { it.host }?.profile?.nickname ?: profile.nickname
     val duplicate = seats.any { !it.local && it.status != 4 && it.profile.nickname.equals(profile.nickname, ignoreCase = true) }
-    var dialog by remember { mutableStateOf(LobbyDialog.NONE) }
+    var dialog by remember { mutableStateOf(if (!host && pickDifferentGameOnEntry) LobbyDialog.PICK_GAME else LobbyDialog.NONE) }
     var guestSelectedRom by remember { mutableStateOf<Rom?>(null) }
     var localRom by remember { mutableStateOf<Rom?>(null) }
     var toast by remember { mutableStateOf<LobbyToast?>(null) }

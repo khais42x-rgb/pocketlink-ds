@@ -66,7 +66,7 @@ fun MultiplayerJoin(
     viewModel: MultiplayerViewModel,
     wide: Boolean,
     pad: SharedFlow<Int>,
-    onJoin: (MultiplayerViewModel.Nearby) -> Unit,
+    onJoin: (nearby: MultiplayerViewModel.Nearby, pickDifferent: Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
     val colors = watermelon
@@ -76,7 +76,7 @@ fun MultiplayerJoin(
     LaunchedEffect(code) { viewModel.focus.value = MultiplayerFocus.Code(code) }
     val keyFocus = remember { FocusRequester() }
     val foundFocus = remember { FocusRequester() }
-    fun enter() { found?.let(onJoin) }
+    fun enter(pickDifferent: Boolean = false) { found?.let { onJoin(it, pickDifferent) } }
 
     BackHandler { onBack() }
     LaunchedEffect(Unit) { runCatching { keyFocus.requestFocus() } }
@@ -84,7 +84,8 @@ fun MultiplayerJoin(
         pad.collect {
             when (it) {
                 KeyEvent.KEYCODE_BUTTON_X -> code = code.dropLast(1)
-                KeyEvent.KEYCODE_BUTTON_START -> enter()
+                KeyEvent.KEYCODE_BUTTON_START -> enter(false)
+                KeyEvent.KEYCODE_BUTTON_Y -> enter(true)
             }
         }
     }
@@ -92,13 +93,13 @@ fun MultiplayerJoin(
     Column(Modifier.fillMaxSize()) {
         MultiplayerHeader(stringResource(R.string.mp_join_title), onBack = onBack)
         Column(Modifier.weight(1f).padding(start = 16.dp, end = 16.dp, top = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.height(70.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.height(76.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     (0 until 4).forEach { index ->
                         val char = code.getOrNull(index)
                         val active = index == code.length
                         Box(
-                            Modifier.size(width = 54.dp, height = 70.dp).clip(RoundedCornerShape(10.dp))
+                            Modifier.size(width = 54.dp, height = 76.dp).clip(RoundedCornerShape(10.dp))
                                 .background(when {
                                     active -> tileColor(colors, false, true)
                                     char != null -> colors.surface2
@@ -118,24 +119,32 @@ fun MultiplayerJoin(
                         runCatching { foundFocus.requestFocus() }
                     }
                     val (meta, tint) = roomMeta(found)
-                    Pressable(onClick = { onJoin(found) }, modifier = Modifier.weight(1f).fillMaxHeight().focusRequester(foundFocus),
-                        background = tileColor(colors, false, true), selected = true, border = null) {
-                        Row(Modifier.fillMaxSize().padding(start = 6.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(10.dp)).background(tileColor(colors, false, true)).padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 6.dp)) {
+                        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             GameArt(matchRom(library.asSequence(), found.game), roomTitle(found), Modifier.size(62.dp, 55.dp).clip(RoundedCornerShape(6.dp)), initials = 18.sp)
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(stringResource(R.string.mp_room_of, found.host.nickname), color = colors.text, fontFamily = SpaceGrotesk,
-                                        fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                        fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f, fill = false))
                                     AppBadge(found.app)
                                 }
                                 Mono(listOfNotNull(meta.substringBefore(" · "), roomTitle(found).takeIf { it.isNotEmpty() }?.uppercase(),
                                     meta.substringAfter(" · ")).joinToString(" · "), color = tint, size = 10.sp, spacing = 0.5.sp)
                             }
-                            Row(Modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(colors.red).padding(horizontal = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.mp_enter), color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Pressable(
+                                    onClick = { onJoin(found, false) },
+                                    modifier = Modifier.focusRequester(foundFocus).height(38.dp).clip(RoundedCornerShape(19.dp)).background(colors.red).padding(horizontal = 12.dp),
+                                ) {
+                                    Text(stringResource(R.string.mp_join_same_game), color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                }
+                                Pressable(
+                                    onClick = { onJoin(found, true) },
+                                    modifier = Modifier.height(38.dp).clip(RoundedCornerShape(19.dp)).background(colors.surface2).border(1.dp, colors.text.copy(alpha = 0.2f), RoundedCornerShape(19.dp)).padding(horizontal = 12.dp),
+                                ) {
+                                    Text(stringResource(R.string.mp_join_different_game), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                }
                             }
                         }
                     }
@@ -170,8 +179,9 @@ fun MultiplayerJoin(
         MultiplayerFooter {
             Hint("A", stringResource(R.string.mp_hint_type))
             Hint("X", stringResource(R.string.mp_hint_erase))
+            Hint("Y", stringResource(R.string.mp_join_different_game))
             Grow()
-            PillButton(stringResource(R.string.mp_enter), { enter() }, enabled = found != null, key = "START")
+            PillButton(stringResource(R.string.mp_join_same_game), { enter(false) }, enabled = found != null, key = "START")
         }
     }
 }
