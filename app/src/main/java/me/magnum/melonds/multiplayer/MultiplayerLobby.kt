@@ -292,6 +292,7 @@ fun MultiplayerLobby(
                             }.orEmpty(),
                             good = false,
                             onClick = onEdit,
+                            onPickGame = { dialog = LobbyDialog.PICK_GAME },
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                         )
                     } else {
@@ -315,6 +316,7 @@ fun MultiplayerLobby(
                                     dialog = LobbyDialog.PICK_GAME
                                 }
                             },
+                            onPickGame = { dialog = LobbyDialog.PICK_GAME },
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             action = stringResource(R.string.mp_launch_game),
                             focus = primary,
@@ -538,6 +540,7 @@ private fun GameCard(
     subtitle: String,
     good: Boolean,
     onClick: () -> Unit,
+    onPickGame: () -> Unit,
     modifier: Modifier,
     action: String? = null,
     focus: FocusRequester? = null,
@@ -546,6 +549,7 @@ private fun GameCard(
     val chat = info?.play == MultiplayerRoom.Play.CHAT
     val title = when {
         chat -> stringResource(R.string.mp_play_chat)
+        rom != null -> rom.config.customName ?: rom.name
         info?.game != null -> info.game.title
         else -> stringResource(R.string.mp_game_pick)
     }
@@ -557,21 +561,31 @@ private fun GameCard(
         modifier.let { if (focus != null) it.focusRequester(focus) else it }.clip(shape).background(tileColor(colors, focused, action != null))
             .border(2.dp, if (focused || action != null) colors.red else Color.Transparent, shape)
             .focusProperties { canFocus = interactive }
-            .clickable(interactionSource = interaction, indication = null, enabled = interactive, onClick = onClick)
+            .clickable(interactionSource = interaction, indication = null, enabled = interactive, onClick = onPickGame)
             .padding(start = 8.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        GameArt(if (chat) null else rom, title, Modifier.size(64.dp, 57.dp).clip(RoundedCornerShape(6.dp)), initials = 18.sp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, color = colors.text, fontFamily = SpaceGrotesk, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+        GameArt(if (chat) null else rom, title, Modifier.size(60.dp, 53.dp).clip(RoundedCornerShape(6.dp)), initials = 18.sp)
+        Column(Modifier.weight(1f).clickable(interactionSource = interaction, indication = null, enabled = interactive, onClick = onPickGame), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, color = colors.text, fontFamily = SpaceGrotesk, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
             Mono((if (good) "✓ " else "") + subtitle.uppercase(), color = if (good) colors.goodText else colors.text2, spacing = 0.5.sp)
         }
-        if (action != null) {
-            Row(Modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(colors.red).padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text(action, color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Pressable(
+                onClick = onPickGame,
+                modifier = Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(colors.surface2).border(1.dp, colors.text.copy(alpha = 0.2f), RoundedCornerShape(18.dp)).padding(horizontal = 10.dp),
+            ) {
+                Text(stringResource(R.string.mp_change_game_btn), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            }
+            if (action != null) {
+                Pressable(
+                    onClick = onClick,
+                    modifier = Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(colors.red).padding(horizontal = 12.dp),
+                ) {
+                    Text(action, color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+                }
             }
         }
     }

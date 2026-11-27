@@ -18,6 +18,8 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <chrono>
+#include <thread>
 
 #ifdef __ANDROID__
 #include <android/log.h>
@@ -1593,54 +1595,62 @@ u16 LAN::RecvReplies(int inst, u8* packets, u64 timestamp, u16 aidmask, const Re
     if ((myinstmask & ConnectedBitmask) == ConnectedBitmask)
         return 0;
 
+    const auto startTime = std::chrono::steady_clock::now();
+    const auto timeoutDeadline = startTime + std::chrono::milliseconds(20);
+
     for (;;)
     {
         ProcessLAN(2, wait);
-        if (RXQueue.empty())
+        while (!RXQueue.empty())
         {
-            // no more replies available
-            return ret;
-        }
-
-        ENetPacket* enetpacket = RXQueue.front();
-        RXQueue.pop();
-        MPPacketHeader* header = (MPPacketHeader*)&enetpacket->data[0];
-        if (header->Type == 0)
-        {
-            RXDeferredQueue.push(enetpacket);
-            continue;
-        }
-        bool good = true;
-        if ((header->Type & 0xFFFF) != 2)
-            good = false;
-        else if (header->Timestamp < (timestamp > 20000 ? timestamp - 20000 : 0))
-            good = false;
-
-        if (good)
-        {
-            u32 len = header->Length;
-            if (len)
+            ENetPacket* enetpacket = RXQueue.front();
+            RXQueue.pop();
+            MPPacketHeader* header = (MPPacketHeader*)&enetpacket->data[0];
+            if (header->Type == 0)
             {
-                if (len > 1024) len = 1024;
+                RXDeferredQueue.push(enetpacket);
+                continue;
+            }
+            bool good = true;
+            if ((header->Type & 0xFFFF) != 2)
+                good = false;
+            else if (header->Timestamp < (timestamp > 20000 ? timestamp - 20000 : 0))
+                good = false;
 
-                u32 aid = header->Type >> 16;
-                memcpy(&packets[(aid-1)*1024], &enetpacket->data[sizeof(MPPacketHeader)], len);
+            if (good)
+            {
+                u32 len = header->Length;
+                if (len)
+                {
+                    if (len > 1024) len = 1024;
 
-                ret |= (1<<aid);
+                    u32 aid = header->Type >> 16;
+                    memcpy(&packets[(aid-1)*1024], &enetpacket->data[sizeof(MPPacketHeader)], len);
+
+                    ret |= (1<<aid);
+                }
+
+                myinstmask |= (1<<header->SenderID);
             }
 
-            myinstmask |= (1<<header->SenderID);
-            if (((myinstmask & ConnectedBitmask) == ConnectedBitmask) ||
-                ((ret & aidmask) == aidmask))
-            {
-                // all the clients have sent their reply
-                enet_packet_destroy(enetpacket);
-                return ret;
-            }
+            enet_packet_destroy(enetpacket);
         }
 
-        enet_packet_destroy(enetpacket);
+        if (((myinstmask & ConnectedBitmask) == ConnectedBitmask) ||
+            ((ret & aidmask) == aidmask) ||
+            std::chrono::steady_clock::now() >= timeoutDeadline)
+        {
+            break;
+        }
+
+        std::this_thread::sleep_for(std::chrono::microseconds(500));
     }
+
+#ifdef __ANDROID__
+    LogLanStats(0x88);
+#endif
+
+    return ret;
 }
 
 }
