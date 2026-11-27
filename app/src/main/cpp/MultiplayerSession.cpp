@@ -331,7 +331,7 @@ int Start(int mode, const char* name, const char* host, const uint8_t mac[6], in
     }
 #endif
     value.lan = std::make_shared<melonDS::LAN>();
-    const bool success = mode == 1 ? value.lan->StartHost(name, maximum, true, bindAddress, interfaceIndex)
+    const bool success = mode == 1 ? value.lan->StartHost(name, maximum, true, bindAddress, interfaceIndex, host)
         : mode == 2 ? value.lan->StartClient(name, host, true, bindAddress, interfaceIndex) : value.lan->StartDiscovery();
     if (!success) {
         value.lan.reset();

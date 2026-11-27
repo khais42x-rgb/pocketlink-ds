@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">PocketLink DS v0.3.0</string>
+    <string name="app_name">PocketLink DS v0.3.1</string>
 
     <string name="ok">OK</string>
     <string name="yes">Yes</string>
@@ -1214,6 +1214,9 @@
     <string name="mp_enter_room_code_label" tools:ignore="MissingTranslation">Enter 6-Char Room Code</string>
     <string name="mp_join_online_room" tools:ignore="MissingTranslation">Join Online Room</string>
     <string name="mp_tag_relay" tools:ignore="MissingTranslation">RELAY</string>
+    <string name="mp_tag_online" tools:ignore="MissingTranslation">ONLINE</string>
+    <string name="mp_online_code_label" tools:ignore="MissingTranslation">ONLINE CODE</string>
+    <string name="mp_code_copied_toast" tools:ignore="MissingTranslation">Room code copied to clipboard</string>
     <string name="freedreno_name_fd_dev_features" translatable="false">FD_DEV_FEATURES</string>
     <string name="freedreno_name_tu_debug" translatable="false">TU_DEBUG</string>
     <string name="freedreno_name_fd_mesa_debug" translatable="false">FD_MESA_DEBUG</string>

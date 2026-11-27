@@ -87,7 +87,7 @@ public:
     bool StartDiscovery();
     void EndDiscovery();
     static bool BindInterface(ENetSocket socket, unsigned index);
-    bool StartHost(const char* player, int numplayers, bool hle = false, u32 bindAddress = ENET_HOST_ANY, unsigned interfaceIndex = 0);
+    bool StartHost(const char* player, int numplayers, bool hle = false, u32 bindAddress = ENET_HOST_ANY, unsigned interfaceIndex = 0, const char* hostAddress = nullptr);
     bool StartClient(const char* player, const char* host, bool hle = false, u32 bindAddress = ENET_HOST_ANY, unsigned interfaceIndex = 0);
     void EndSession();
     void SetFirmwareBoot(bool firmware);

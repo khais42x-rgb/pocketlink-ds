@@ -390,7 +390,7 @@ bool LAN::ParseRelayUrl(const char* url, std::string& host, u16& port, std::stri
     return !host.empty() && port > 0 && !roomCode.empty();
 }
 
-bool LAN::StartHost(const char* playername, int numplayers, bool hle, u32 bindAddress, unsigned interfaceIndex)
+bool LAN::StartHost(const char* playername, int numplayers, bool hle, u32 bindAddress, unsigned interfaceIndex, const char* hostAddress)
 {
     if (!Inited) return false;
     if (numplayers < 2 || numplayers > 16 || Host) return false;
@@ -400,21 +400,36 @@ bool LAN::StartHost(const char* playername, int numplayers, bool hle, u32 bindAd
 
     std::string relayHost, roomCode;
     u16 relayPort = 42069;
-    if (ParseRelayUrl(playername, relayHost, relayPort, roomCode)) {
+    const char* targetUrl = (hostAddress && strncmp(hostAddress, "relay://", 8) == 0) ? hostAddress : playername;
+    if (ParseRelayUrl(targetUrl, relayHost, relayPort, roomCode)) {
         IsRelayMode = true;
         RelayRoomCode = roomCode;
-        if (enet_address_set_host(&RelayAddress, relayHost.c_str()) != 0) return false;
+        if (enet_address_set_host(&RelayAddress, relayHost.c_str()) != 0) {
+#ifdef __ANDROID__
+            __android_log_print(ANDROID_LOG_ERROR, "PocketLinkRelay", "StartHost: Failed to resolve relay host %s", relayHost.c_str());
+#endif
+            return false;
+        }
         RelayAddress.port = relayPort;
 
         ENetAddress local{ENET_HOST_ANY, 0};
         Host = CreateEndpoint(local, 0);
-        if (!Host) return false;
+        if (!Host) {
+#ifdef __ANDROID__
+            __android_log_print(ANDROID_LOG_ERROR, "PocketLinkRelay", "StartHost: Failed to create ENet endpoint");
+#endif
+            return false;
+        }
         SetTrafficPriority(Host);
 
         std::string req = "PLNK_HOST:" + RelayRoomCode;
         ENetBuffer buffer;
         buffer.data = (void*)req.c_str();
         buffer.dataLength = req.size();
+
+#ifdef __ANDROID__
+        __android_log_print(ANDROID_LOG_ERROR, "PocketLinkRelay", "StartHost: Sending %s to relay %s:%u", req.c_str(), relayHost.c_str(), relayPort);
+#endif
 
         bool hostOk = false;
         u32 startTick = (u32)Platform::GetMSCount();
@@ -431,6 +446,9 @@ bool LAN::StartHost(const char* playername, int numplayers, bool hle, u32 bindAd
                 if (recvd > 0) {
                     replyBuf[recvd] = '\0';
                     if (strstr(replyBuf, "PLNK_HOST_OK") != nullptr) {
+#ifdef __ANDROID__
+                        __android_log_print(ANDROID_LOG_ERROR, "PocketLinkRelay", "StartHost: Received PLNK_HOST_OK from relay for room %s", RelayRoomCode.c_str());
+#endif
                         hostOk = true;
                         break;
                     }
@@ -438,6 +456,9 @@ bool LAN::StartHost(const char* playername, int numplayers, bool hle, u32 bindAd
             }
         }
         if (!hostOk) {
+#ifdef __ANDROID__
+            __android_log_print(ANDROID_LOG_ERROR, "PocketLinkRelay", "StartHost: Handshake TIMEOUT or error for room %s", RelayRoomCode.c_str());
+#endif
             enet_host_destroy(Host);
             Host = nullptr;
             return false;
@@ -505,6 +526,10 @@ bool LAN::StartClient(const char* playername, const char* host, bool hle, u32 bi
         buffer.data = (void*)req.c_str();
         buffer.dataLength = req.size();
 
+#ifdef __ANDROID__
+        __android_log_print(ANDROID_LOG_ERROR, "PocketLinkRelay", "StartClient: Sending %s to relay %s:%u", req.c_str(), relayHost.c_str(), relayPort);
+#endif
+
         bool joinOk = false;
         u32 startTick = (u32)Platform::GetMSCount();
         while ((u32)Platform::GetMSCount() - startTick < 3000) {
@@ -520,9 +545,15 @@ bool LAN::StartClient(const char* playername, const char* host, bool hle, u32 bi
                 if (recvd > 0) {
                     replyBuf[recvd] = '\0';
                     if (strstr(replyBuf, "PLNK_JOIN_OK") != nullptr) {
+#ifdef __ANDROID__
+                        __android_log_print(ANDROID_LOG_ERROR, "PocketLinkRelay", "StartClient: Received PLNK_JOIN_OK from relay for room %s", RelayRoomCode.c_str());
+#endif
                         joinOk = true;
                         break;
                     } else if (strstr(replyBuf, "PLNK_ERR") != nullptr) {
+#ifdef __ANDROID__
+                        __android_log_print(ANDROID_LOG_ERROR, "PocketLinkRelay", "StartClient: Received PLNK_ERR from relay for room %s", RelayRoomCode.c_str());
+#endif
                         enet_host_destroy(Host);
                         Host = nullptr;
                         return false;
@@ -531,6 +562,9 @@ bool LAN::StartClient(const char* playername, const char* host, bool hle, u32 bi
             }
         }
         if (!joinOk) {
+#ifdef __ANDROID__
+            __android_log_print(ANDROID_LOG_ERROR, "PocketLinkRelay", "StartClient: Handshake TIMEOUT or error for room %s", RelayRoomCode.c_str());
+#endif
             enet_host_destroy(Host);
             Host = nullptr;
             return false;
