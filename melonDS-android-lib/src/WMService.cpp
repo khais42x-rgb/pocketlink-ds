@@ -2028,6 +2028,9 @@ void WMService::Impl::InitializePower()
 
 void WMService::Impl::FinishReset(u16 api)
 {
+#ifdef __ANDROID__
+    __android_log_print(ANDROID_LOG_ERROR, "PocketLinkWM", "FinishReset (api=%u)", api);
+#endif
     Radio.Stop(Console.SysTimestamp);
     CancelOperations(15);
     for (unsigned id = 0; id < 16; id++) Disconnect(id, true);
@@ -2273,6 +2276,9 @@ void WMService::Impl::Handle(const Request& request)
         break;
     }
     case 9:
+#ifdef __ANDROID__
+        __android_log_print(ANDROID_LOG_ERROR, "PocketLinkWM", "EndParent (Case 9)");
+#endif
         if (State() != 7) { Queue(Result(api, 3)); break; }
         Radio.Stop(Console.SysTimestamp);
         for (unsigned id = 0; id < 16; id++)
@@ -2407,15 +2413,21 @@ void WMService::Impl::Handle(const Request& request)
         ConnectDeadline = Now() + 5000000;
         State(6);
 #ifdef __ANDROID__
+        const MAC targetMAC = ReadMAC(request.Payload.data() + 4);
+        const u16 gameCode = request.Payload.size() >= 0x46 ? U16(request.Payload.data() + 0x44) : 0;
         __android_log_print(ANDROID_LOG_ERROR, "PocketLinkWM",
-            "StartConnect: payloadSize=%zu targetMAC=%02X:%02X:%02X:%02X:%02X:%02X",
-            request.Payload.size(), request.Payload[4], request.Payload[5], request.Payload[6], request.Payload[7], request.Payload[8], request.Payload[9]);
+            "StartConnect: payloadSize=%zu targetMAC=%02X:%02X:%02X:%02X:%02X:%02X gameID=0x%04X",
+            request.Payload.size(), targetMAC[0], targetMAC[1], targetMAC[2], targetMAC[3], targetMAC[4], targetMAC[5], gameCode);
 #endif
         TryConnect();
         break;
     }
     case 13:
     {
+#ifdef __ANDROID__
+        __android_log_print(ANDROID_LOG_ERROR, "PocketLinkWM",
+            "DisconnectCommand (Case 13): wanted=0x%04X parent=%d", request.Half(4), Parent ? 1 : 0);
+#endif
         if (Layout().LegacyRetail() && State() != 7 && State() != 8 && State() != 9 && State() != 10)
         { Queue(Result(api, 3)); break; }
         const u16 wanted = Parent ? request.Half(4) : 1;
@@ -2527,6 +2539,9 @@ void WMService::Impl::Handle(const Request& request)
         break;
     }
     case 16:
+#ifdef __ANDROID__
+        __android_log_print(ANDROID_LOG_ERROR, "PocketLinkWM", "EndMP (Case 16)");
+#endif
         if (!MP) { Queue(Result(api, 3)); break; }
         CancelOperations(15);
         MP = false;
@@ -2546,8 +2561,10 @@ void WMService::Impl::Handle(const Request& request)
     {
         SyncFirmwareMac(Console.GetFirmware(), Mac);
 #ifdef __ANDROID__
-        __android_log_print(ANDROID_LOG_INFO, "PocketLinkWM",
-            "SetParentParameters/StartConnectEx: base=%u", Status + Layout().ParentParameters);
+        const u16 gameCode = request.Payload.size() >= 0x46 ? U16(request.Payload.data() + 0x44) : 0;
+        __android_log_print(ANDROID_LOG_ERROR, "PocketLinkWM",
+            "SetParentParameters/StartConnectEx: base=%u gameID=0x%04X payloadSize=%zu",
+            Status + Layout().ParentParameters, gameCode, request.Payload.size());
 #endif
         if (GameInfo.size() < 16) { Queue(Result(api, 3)); break; }
         const u32 base = Status + Layout().ParentParameters;
