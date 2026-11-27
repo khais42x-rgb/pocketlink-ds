@@ -22,12 +22,36 @@ namespace MelonDSAndroid::Multiplayer {
 bool CopyMac(uint8_t mac[6]);
 }
 
+namespace MelonDSAndroid::Multiplayer {
+bool CopyMac(uint8_t mac[6]);
+}
+
 namespace melonDS
 {
 namespace
 {
 using Bytes = std::vector<u8>;
 using MAC = std::array<u8, 6>;
+
+bool SyncFirmwareMac(melonDS::Firmware& firmware, MAC& macStore) {
+    uint8_t macBytes[6]{};
+    if (MelonDSAndroid::Multiplayer::CopyMac(macBytes)) {
+        MAC newMac;
+        std::copy(macBytes, macBytes + 6, newMac.begin());
+        if (macStore != newMac || firmware.GetHeader().MacAddr != newMac) {
+            macStore = newMac;
+            firmware.GetHeader().MacAddr = newMac;
+            firmware.UpdateChecksums();
+#ifdef __ANDROID__
+            __android_log_print(ANDROID_LOG_INFO, "PocketLinkLAN",
+                "WMService active MAC synced: %02X:%02X:%02X:%02X:%02X:%02X",
+                newMac[0], newMac[1], newMac[2], newMac[3], newMac[4], newMac[5]);
+#endif
+            return true;
+        }
+    }
+    return false;
+}
 using TraceMetadata = WMServiceTraceMetadata;
 using TraceStage = TraceMetadata::Stage;
 using TraceReason = TraceMetadata::Reason;
@@ -1146,20 +1170,7 @@ struct WMService::Impl
                 return;
             }
             Mac = Console.GetFirmware().GetHeader().MacAddr;
-        if (MelonDSAndroid::Multiplayer::CopyMac(Mac.data())) {
-#ifdef __ANDROID__
-            __android_log_print(ANDROID_LOG_INFO, "PocketLinkLAN",
-                "WMService (replacement) initialized with active unique MAC: %02X:%02X:%02X:%02X:%02X:%02X",
-                Mac[0], Mac[1], Mac[2], Mac[3], Mac[4], Mac[5]);
-#endif
-        }
-            if (MelonDSAndroid::Multiplayer::CopyMac(Mac.data())) {
-#ifdef __ANDROID__
-                __android_log_print(ANDROID_LOG_INFO, "PocketLinkLAN",
-                    "WMService initialized with active unique MAC: %02X:%02X:%02X:%02X:%02X:%02X",
-                    Mac[0], Mac[1], Mac[2], Mac[3], Mac[4], Mac[5]);
-#endif
-            }
+            SyncFirmwareMac(Console.GetFirmware(), Mac);
             AllowedChannels = Console.GetFirmware().GetHeader().EnabledChannels & 0x3FFE;
             NewEpoch();
         }
@@ -1723,6 +1734,7 @@ void WMService::Impl::FinishScanEx()
 
 void WMService::Impl::TryScan(unsigned received, u64 cause)
 {
+    SyncFirmwareMac(Console.GetFirmware(), Mac);
     if (!ScanPending)
     {
         if (received < Peers.size())
@@ -1777,6 +1789,7 @@ void WMService::Impl::TryScan(unsigned received, u64 cause)
 
 void WMService::Impl::TryConnect()
 {
+    SyncFirmwareMac(Console.GetFirmware(), Mac);
     if (!ConnectPending || ParentID >= 0 || !Initialized || Closing || Failed) return;
     const auto& request = ConnectRequest;
     const MAC parentMAC = ReadMAC(request.Payload.data() + 4);
@@ -2210,6 +2223,7 @@ void WMService::Impl::Handle(const Request& request)
     }
     case 8:
     {
+        SyncFirmwareMac(Console.GetFirmware(), Mac);
         if (State() != 2 || GameInfo.empty()) { Queue(Result(api, 3)); break; }
         Parent = true;
         if (Profile == 3) Radio.Start(Console.SysTimestamp);
@@ -3879,13 +3893,7 @@ void WMService::Impl::Tick()
     {
         if (!Detect(Requests.front())) { Fatal("unsupported replacement WM owner"); return; }
         Mac = Console.GetFirmware().GetHeader().MacAddr;
-        if (MelonDSAndroid::Multiplayer::CopyMac(Mac.data())) {
-#ifdef __ANDROID__
-            __android_log_print(ANDROID_LOG_INFO, "PocketLinkLAN",
-                "WMService (replacement) initialized with active unique MAC: %02X:%02X:%02X:%02X:%02X:%02X",
-                Mac[0], Mac[1], Mac[2], Mac[3], Mac[4], Mac[5]);
-#endif
-        }
+        SyncFirmwareMac(Console.GetFirmware(), Mac);
         AllowedChannels = Console.GetFirmware().GetHeader().EnabledChannels & 0x3FFE;
         NewEpoch();
     }
