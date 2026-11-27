@@ -4,6 +4,6 @@ object AppConfig {
     const val minSdkVersion = 24
     const val ndkVersion = "28.0.13004108"
 
-    const val versionCode = 73
-    const val versionName = "0.2.10"
+    const val versionCode = 74
+    const val versionName = "0.2.11"
 }

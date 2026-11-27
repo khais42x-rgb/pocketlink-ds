@@ -1288,12 +1288,9 @@ void LAN::ProcessWMServiceEvent(const ENetEvent& event)
         || data[3] || data[6] || data[7] || !(WMServiceCapabilities & bit)) return;
     const u16 length = data[4] | (u16(data[5]) << 8);
     if (length != size - 8) return;
-    if (WMServiceReceiveFailed) return;
-    if (WMServiceReceiveQueue.size() >= 256)
+    while (WMServiceReceiveQueue.size() >= 256)
     {
-        WMServiceReceiveFailed = true;
-        Platform::Log(Platform::LogLevel::Warn, "LAN WM service receive queue exhausted\n");
-        return;
+        WMServiceReceiveQueue.pop();
     }
     WMServicePacket packet;
     packet.SenderID = static_cast<u8>(player->ID);
