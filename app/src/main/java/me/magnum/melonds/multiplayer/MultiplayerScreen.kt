@@ -200,15 +200,25 @@ fun MultiplayerScreen(viewModel: MultiplayerViewModel, pad: SharedFlow<Int>, act
                 onJoin = { join(it, MultiplayerPage.HUB) },
                 onBack = actions.exit,
             )
-            MultiplayerPage.CREATE, MultiplayerPage.EDIT -> MultiplayerCreate(
+            MultiplayerPage.CREATE -> LaunchedEffect(Unit) {
+                val open = {
+                    viewModel.host(MultiplayerRoom.Play.CROSS_TITLE, null, 8, true) { ok ->
+                        if (ok) go(MultiplayerPage.LOBBY) else go(MultiplayerPage.HUB)
+                    }
+                }
+                if (viewModel.directSupported && !viewModel.directPermitted()) {
+                    actions.requestPermission { if (viewModel.directPermitted()) open() else viewModel.permissionDenied() }
+                } else open()
+            }
+            MultiplayerPage.EDIT -> MultiplayerCreate(
                 viewModel = viewModel,
                 wide = wide,
                 pad = pad,
-                editing = page == MultiplayerPage.EDIT,
+                editing = true,
                 onBios = actions.openBiosSettings,
                 requestPermission = actions.requestPermission,
                 onDone = { go(MultiplayerPage.LOBBY) },
-                onBack = { page = if (page == MultiplayerPage.EDIT) MultiplayerPage.LOBBY else MultiplayerPage.HUB },
+                onBack = { page = MultiplayerPage.LOBBY },
             )
             MultiplayerPage.LOBBY -> MultiplayerLobby(
                 viewModel = viewModel,

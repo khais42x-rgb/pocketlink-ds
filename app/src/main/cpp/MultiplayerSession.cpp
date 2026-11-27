@@ -253,7 +253,7 @@ Session& session()
 
 bool accepts(const Session& value, void* owner)
 {
-    return value.lan && value.enabled && value.owner == owner;
+    return value.lan && value.enabled && (value.owner == nullptr || value.owner == owner);
 }
 
 struct ReceiveContext {
@@ -534,6 +534,8 @@ uint16_t WMSend(void* owner, uint16_t peers, const uint8_t* data, uint16_t lengt
 {
     auto& value = session();
     std::lock_guard<std::mutex> lock(value.mutex);
+    if (!value.lan || !value.enabled) return 0;
+    if (value.owner == nullptr) value.owner = owner;
     if (!accepts(value, owner)) return 0;
     const auto queued = value.lan->SendWMService(peers, data, length);
     if (queued) {
