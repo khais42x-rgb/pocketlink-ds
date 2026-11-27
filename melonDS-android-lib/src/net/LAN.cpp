@@ -1281,11 +1281,12 @@ void LAN::ProcessLAN(int type, const ReceiveWait* wait)
 
     if (wait)
     {
-        if (type == 2) wait->Callback(wait->Context, MPRecvTimeout);
+        int effectiveTimeout = IsRelayMode ? 350 : MPRecvTimeout;
+        if (type == 2) wait->Callback(wait->Context, effectiveTimeout);
         return;
     }
 
-    int timeout = (type == 2) ? MPRecvTimeout : 0;
+    int timeout = (type == 2) ? (IsRelayMode ? 350 : MPRecvTimeout) : 0;
     time_last = (u32)Platform::GetMSCount();
 
     ENetEvent event;

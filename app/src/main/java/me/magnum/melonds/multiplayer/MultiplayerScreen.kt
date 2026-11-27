@@ -541,7 +541,7 @@ private fun OnlineRoomSheet(
     val focus = remember { FocusRequester() }
 
     fun randomRoomCode(): String {
-        val chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+        val chars = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
         return (1..6).map { chars.random() }.joinToString("")
     }
 

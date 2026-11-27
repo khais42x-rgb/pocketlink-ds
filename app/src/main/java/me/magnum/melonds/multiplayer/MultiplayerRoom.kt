@@ -147,6 +147,26 @@ object MultiplayerRoom {
         return (1..4).map { CODE_ALPHABET[random.nextInt(CODE_ALPHABET.length)] }.joinToString("")
     }
 
+    fun setOnlineHostState(profile: MultiplayerProfile, code: String, play: Play, game: Game?, maximum: Int) {
+        localProfile = profile
+        localHasGame = game != null
+        val info = Info(
+            code = code,
+            host = profile,
+            play = play,
+            game = game,
+            maximum = maximum.coerceIn(2, 16),
+            direct = false,
+            network = "",
+            password = "",
+            address = "",
+            port = PORT,
+            members = listOf(Member(HOST_KEY, profile, game != null)),
+            generation = 1
+        )
+        mutableState.value = State(Role.HOST, info, linked = false, closed = false)
+    }
+
     suspend fun host(context: Context, profile: MultiplayerProfile, play: Play, game: Game?, maximum: Int): Int =
         operations.withLock {
             closeChannel()

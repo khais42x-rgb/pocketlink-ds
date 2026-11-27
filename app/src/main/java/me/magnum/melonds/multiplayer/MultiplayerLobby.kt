@@ -213,7 +213,7 @@ fun MultiplayerLobby(
         }
     }
 
-    val canStart = host && info != null && connected >= 2 && !inGame && (info.play == MultiplayerRoom.Play.CHAT || info.game != null)
+    val canStart = host && connected >= 2 && !inGame && (info == null || info.play == MultiplayerRoom.Play.CHAT || info.game != null || localRom != null)
     fun start() {
         if (!canStart) return
         viewModel.start()
