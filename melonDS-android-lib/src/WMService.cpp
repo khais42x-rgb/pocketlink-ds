@@ -965,6 +965,10 @@ struct WMService::Impl
         ClearBeaconPhase();
         Intent = {};
         InvalidateScanEx();
+#ifdef __ANDROID__
+        __android_log_print(ANDROID_LOG_ERROR, "PocketLinkWM",
+            "WMHLE Fail: cause=%s epoch=%llu state=%u", cause, static_cast<unsigned long long>(Epoch), State());
+#endif
         Platform::Log(Platform::LogLevel::Error,
             "WMHLE failure cause=%s epoch=%llu state=%u requests=%llu callbacks=%llu received=%llu stale=%llu\n",
             cause, static_cast<unsigned long long>(Epoch), State(),
@@ -1129,6 +1133,10 @@ struct WMService::Impl
         if (Terminal) return;
         Terminal = true;
         Fail(cause);
+#ifdef __ANDROID__
+        __android_log_print(ANDROID_LOG_ERROR, "PocketLinkWM",
+            "WMHLE Fatal: cause=%s session=%llu epoch=%llu", cause, static_cast<unsigned long long>(Session), static_cast<unsigned long long>(Epoch));
+#endif
         Platform::Log(Platform::LogLevel::Error,
             "WMHLE terminal cause=%s session=%llu epoch=%llu wm9=%08X fifo=%u word=%08X\n",
             cause, static_cast<unsigned long long>(Session), static_cast<unsigned long long>(Epoch),
@@ -1177,8 +1185,27 @@ struct WMService::Impl
         else if (!Closing && (request.API() == 0 || request.API() == 3)
             && (request.Arg(4) != WM7 || request.Arg(8) != Status || request.Arg(12) != Reply))
         {
-            Fatal("WM owner replaced before retirement");
-            return;
+#ifdef __ANDROID__
+            __android_log_print(ANDROID_LOG_INFO, "PocketLinkWM",
+                "Capture: WM owner replaced before retirement - re-initializing HLE session state");
+#endif
+            Profile = 0;
+            Initialized = false;
+            Parent = false;
+            MP = false;
+            Failed = false;
+            Closing = false;
+            Round = {};
+            for (auto& p : Peers) p = {};
+            if (!request.Valid || LocalID < 0 || !Detect(request))
+            {
+                Fatal("unsupported local WM owner");
+                return;
+            }
+            Mac = Console.GetFirmware().GetHeader().MacAddr;
+            SyncFirmwareMac(Console.GetFirmware(), Mac);
+            AllowedChannels = Console.GetFirmware().GetHeader().EnabledChannels & 0x3FFE;
+            NewEpoch();
         }
         if (!request.Valid) Fail("request address");
         if (request.Valid)
@@ -2035,6 +2062,7 @@ void WMService::Impl::FinishReset(u16 api)
     CancelOperations(15);
     for (unsigned id = 0; id < 16; id++) Disconnect(id, true);
     MP = Parent = ScanPending = ConnectPending = false;
+    Failed = false;
     Members = OwnAID = 0;
     ParentID = -1;
     GameInfo.clear();
@@ -4017,9 +4045,13 @@ void WMService::Impl::Tick()
                 if (!Peers[id].Connected) continue;
                 const u64 elapsed = Console.SysTimestamp - Peers[id].SeenEmulated;
                 const u16 cam = CAMLifeTimes[Parent ? Peers[id].AID : 1];
-                const u64 mpTicks = LifeTime == 0xFFFF ? 0 : LifeTime == 0 ? 64 : (33514ULL * LifeTime * 100 / 64) * 64;
+                u64 mpTicks = LifeTime == 0xFFFF ? 0 : LifeTime == 0 ? 64 : (33514ULL * LifeTime * 100 / 64) * 64;
+                u64 camTicks = (cam && cam != 0xFFFF) ? (u64(cam) * 100 * TicksPerMillisecond) : 0;
+                constexpr u64 minWifiInactivityTicks = 33514ULL * 5000;
+                if (mpTicks > 0) mpTicks = std::max(mpTicks, minWifiInactivityTicks);
+                if (camTicks > 0) camTicks = std::max(camTicks, minWifiInactivityTicks);
                 if ((MP && mpTicks && elapsed > mpTicks)
-                    || (cam && cam != 0xFFFF && elapsed > u64(cam) * 100 * TicksPerMillisecond)) Disconnect(id, true);
+                    || (camTicks && elapsed > camTicks)) Disconnect(id, true);
             }
         }
     }
