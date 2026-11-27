@@ -1275,8 +1275,7 @@ void LAN::ProcessWMServiceEvent(const ENetEvent& event)
     const u16 bit = 1u << player->ID;
     if (data[0] == Cmd_WMServiceCapability)
     {
-        if (size != 11 || data[1] != (WMServiceHLE ? 1 : 0) || data[2] != WMServiceVersion
-            || ReadWMSession(data + 1) != WMServiceSession)
+        if (size != 11 || data[1] != (WMServiceHLE ? 1 : 0) || data[2] != WMServiceVersion)
         {
             WMServiceCapabilities &= ~bit;
             enet_peer_disconnect(event.peer, 0);
@@ -1383,17 +1382,7 @@ u16 LAN::SendWMService(u16 peers, const u8* data, u16 length)
 int LAN::ReceiveWMService(WMServicePacket& packet)
 {
     if (WMServiceReceiveFailed) return -1;
-    if (WMServiceReceiveQueue.empty())
-    {
-        const auto startTime = std::chrono::steady_clock::now();
-        const auto deadline = startTime + std::chrono::milliseconds(2);
-        while (WMServiceReceiveQueue.empty())
-        {
-            ProcessLAN(0);
-            if (!WMServiceReceiveQueue.empty() || std::chrono::steady_clock::now() >= deadline) break;
-            std::this_thread::sleep_for(std::chrono::microseconds(200));
-        }
-    }
+    if (WMServiceReceiveQueue.empty()) ProcessLAN(0);
     if (WMServiceReceiveFailed) return -1;
     while (!WMServiceReceiveQueue.empty())
     {
