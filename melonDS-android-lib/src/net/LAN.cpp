@@ -1365,6 +1365,7 @@ u16 LAN::SendWMService(u16 peers, const u8* data, u16 length)
             enet_packet_destroy(packet);
             continue;
         }
+        enet_host_flush(Host);
         queued |= 1u << i;
     }
     if (queued) {
