@@ -2687,7 +2687,7 @@ u64 WMService::Impl::OperationLifetime() const
     const u64 frame = FrameLifeTime == 0xFFFF ? 0 : (u64(FrameLifeTime) * BeaconPeriod / 100) * 100 * TicksPerMillisecond;
     u64 lifetime = mp && frame ? std::min(mp, frame) : mp ? mp : frame;
     if (lifetime > 0) {
-        constexpr u64 minWifiLifetimeTicks = 33514ULL * 2000; // 2000ms (2s) minimum lifetime for Android Wi-Fi
+        constexpr u64 minWifiLifetimeTicks = 33514ULL * 5000; // 5000ms (5s) minimum lifetime for Android Wi-Fi
         lifetime = std::max(lifetime, minWifiLifetimeTicks);
     }
     return lifetime;
