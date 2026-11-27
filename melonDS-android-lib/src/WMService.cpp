@@ -1877,6 +1877,13 @@ void WMService::Impl::TryConnect()
 
 void WMService::Impl::Complete(Operation& operation, u16 error)
 {
+    if (error != 0) {
+#ifdef __ANDROID__
+        __android_log_print(ANDROID_LOG_WARN, "PocketLinkWM",
+            "SetMPData/Complete ERROR: code=%u port=%u size=%u dests=0x%04X sent=0x%04X",
+            error, operation.Port, operation.Size, operation.RequestedDestinations, operation.Sent);
+#endif
+    }
     auto result = Result(0x81, error);
     Put16(result.Data.data() + 8, 20);
     Put16(result.Data.data() + 10, operation.Port);
@@ -2661,7 +2668,12 @@ u64 WMService::Impl::OperationLifetime() const
 {
     const u64 mp = LifeTime == 0xFFFF ? 0 : LifeTime == 0 ? 64 : (33514ULL * LifeTime * 100 / 64) * 64;
     const u64 frame = FrameLifeTime == 0xFFFF ? 0 : (u64(FrameLifeTime) * BeaconPeriod / 100) * 100 * TicksPerMillisecond;
-    return mp && frame ? std::min(mp, frame) : mp ? mp : frame;
+    u64 lifetime = mp && frame ? std::min(mp, frame) : mp ? mp : frame;
+    if (lifetime > 0) {
+        constexpr u64 minWifiLifetimeTicks = 33514ULL * 500; // 500ms minimum lifetime for Android Wi-Fi
+        lifetime = std::max(lifetime, minWifiLifetimeTicks);
+    }
+    return lifetime;
 }
 
 void WMService::Impl::ClearRounds()
@@ -3222,6 +3234,13 @@ void WMService::Impl::FinishRound()
         const auto& response = Round.Responses[id];
         if (response.Prepared && ParsePacket(response.Header, response.Data.data(), response.Data.size(), ports))
             needed += ports.size();
+    }
+    if (Round.Failed != 0) {
+#ifdef __ANDROID__
+        __android_log_print(ANDROID_LOG_WARN, "PocketLinkWM",
+            "FinishRound FAILED: Round.Failed=0x%04X (roundID=%llu)",
+            Round.Failed, static_cast<unsigned long long>(Round.ID));
+#endif
     }
     const u16 stride = (ChildSize + 15) & ~1u;
     const size_t extent = 10 + count * stride;
