@@ -1808,7 +1808,7 @@ void WMService::Impl::TryConnect()
             && std::equal(request.Payload.begin() + 0x44, request.Payload.begin() + 0x4A, Peers[id].BSS.begin() + 0x44)) selected = id;
     }
 #ifdef __ANDROID__
-    __android_log_print(ANDROID_LOG_INFO, "PocketLinkWM",
+    __android_log_print(ANDROID_LOG_ERROR, "PocketLinkWM",
         "TryConnect: targetMAC=%02X:%02X:%02X:%02X:%02X:%02X selected=%d awaitingAdv=%d",
         parentMAC[0], parentMAC[1], parentMAC[2], parentMAC[3], parentMAC[4], parentMAC[5],
         selected, awaitingAdvertisement ? 1 : 0);
@@ -2249,7 +2249,7 @@ void WMService::Impl::Handle(const Request& request)
         OwnAID = Members = 0;
         State(7);
 #ifdef __ANDROID__
-        __android_log_print(ANDROID_LOG_INFO, "PocketLinkWM",
+        __android_log_print(ANDROID_LOG_ERROR, "PocketLinkWM",
             "StartParent: channel=%u parentSize=%u childSize=%u maxEntry=%u",
             Channel, ParentSize, ChildSize, MaxEntry);
 #endif
@@ -2407,7 +2407,7 @@ void WMService::Impl::Handle(const Request& request)
         ConnectDeadline = Now() + 5000000;
         State(6);
 #ifdef __ANDROID__
-        __android_log_print(ANDROID_LOG_INFO, "PocketLinkWM",
+        __android_log_print(ANDROID_LOG_ERROR, "PocketLinkWM",
             "StartConnect: payloadSize=%zu targetMAC=%02X:%02X:%02X:%02X:%02X:%02X",
             request.Payload.size(), request.Payload[4], request.Payload[5], request.Payload[6], request.Payload[7], request.Payload[8], request.Payload[9]);
 #endif
@@ -2439,7 +2439,7 @@ void WMService::Impl::Handle(const Request& request)
         const u32 rx = request.Arg(4), tx = request.Arg(12);
         const u32 rxSize = request.Arg(8), txSize = request.Arg(16);
 #ifdef __ANDROID__
-        __android_log_print(ANDROID_LOG_INFO, "PocketLinkWM",
+        __android_log_print(ANDROID_LOG_ERROR, "PocketLinkWM",
             "StartMP: rx=%u rxSize=%u tx=%u txSize=%u parent=%d",
             rx, rxSize, tx, txSize, Parent ? 1 : 0);
 #endif
@@ -3133,7 +3133,24 @@ void WMService::Impl::ReceivePoll(unsigned id, const u8* data, u16 size)
     if (Parent || !MP || ParentID != static_cast<int>(id) || !peer.Connected || !peer.MP || size < 48
         || U64(data) != peer.Connection || U64(data + 24) != peer.MPGeneration || U64(data + 32) != MPGeneration
         || U64(data + 8) <= LastParentRound || U16(data + 46) > 1
-        || size != 48 + U16(data + 44) || U16(data + 44) > ParentSize + 4) return;
+        || size != 48 + U16(data + 44) || U16(data + 44) > ParentSize + 4)
+    {
+#ifdef __ANDROID__
+        static std::atomic<int> pollDropLogCount{0};
+        if (pollDropLogCount.fetch_add(1, std::memory_order_relaxed) < 5) {
+            __android_log_print(ANDROID_LOG_ERROR, "PocketLinkWM",
+                "ReceivePoll DROP: Parent=%d MP=%d ParentID=%d id=%u Connected=%d peerMP=%d size=%u connMatch=%d mpGenPeer=%llu mpGenLocal=%llu roundID=%llu lastRound=%llu payloadLen=%u parentSize=%u",
+                Parent ? 1 : 0, MP ? 1 : 0, ParentID, id, peer.Connected ? 1 : 0, peer.MP ? 1 : 0, size,
+                (size >= 48 && U64(data) == peer.Connection) ? 1 : 0,
+                size >= 48 ? static_cast<unsigned long long>(U64(data + 24)) : 0ULL,
+                static_cast<unsigned long long>(MPGeneration),
+                size >= 48 ? static_cast<unsigned long long>(U64(data + 8)) : 0ULL,
+                static_cast<unsigned long long>(LastParentRound),
+                size >= 48 ? U16(data + 44) : 0, ParentSize);
+        }
+#endif
+        return;
+    }
     const bool prepared = U16(data + 46) != 0;
     if (prepared != (U64(data + 16) != 0) || (!prepared && (size != 48 || U16(data + 42)))) return;
     std::vector<PortPayload> parsed;
@@ -3202,7 +3219,25 @@ void WMService::Impl::ReceiveReply(unsigned id, const u8* data, u16 size)
         || U64(data) != Round.Responses[id].Connection || U64(data + 8) != Round.ID
         || peer.Epoch != Round.Responses[id].Epoch || U64(data + 24) != Round.Responses[id].MPGeneration
         || U64(data + 32) != MPGeneration || U16(data + 40) != Round.PollBitmap
-        || U16(data + 46) > 1 || size != 48 + U16(data + 44) || U16(data + 44) > ChildSize + 2) return;
+        || U16(data + 46) > 1 || size != 48 + U16(data + 44) || U16(data + 44) > ChildSize + 2)
+    {
+#ifdef __ANDROID__
+        static std::atomic<int> replyDropLogCount{0};
+        if (replyDropLogCount.fetch_add(1, std::memory_order_relaxed) < 5) {
+            __android_log_print(ANDROID_LOG_ERROR, "PocketLinkWM",
+                "ReceiveReply DROP: Parent=%d MP=%d RoundID=%llu IntentSent=%d Remaining=0x%X size=%u connMatch=%d rcvdRoundID=%llu epochMatch=%d mpGenLocal=%llu pollBitmapRcvd=0x%X pollBitmapRound=0x%X payloadLen=%u childSize=%u",
+                Parent ? 1 : 0, MP ? 1 : 0, static_cast<unsigned long long>(Round.ID),
+                Round.Responses[id].IntentSent ? 1 : 0, Round.Remaining, size,
+                (size >= 48 && U64(data) == Round.Responses[id].Connection) ? 1 : 0,
+                size >= 48 ? static_cast<unsigned long long>(U64(data + 8)) : 0ULL,
+                (peer.Epoch == Round.Responses[id].Epoch) ? 1 : 0,
+                static_cast<unsigned long long>(MPGeneration),
+                size >= 48 ? U16(data + 40) : 0, Round.PollBitmap,
+                size >= 48 ? U16(data + 44) : 0, ChildSize);
+        }
+#endif
+        return;
+    }
     const bool prepared = U16(data + 46) != 0;
     if (prepared != (U64(data + 16) != 0) || (!prepared && (U16(data + 42) || size != 48))) return;
     std::vector<PortPayload> parsed;
