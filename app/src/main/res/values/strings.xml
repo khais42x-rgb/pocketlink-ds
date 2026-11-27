@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">PocketLink DS v0.2.5</string>
+    <string name="app_name">PocketLink DS v0.2.6</string>
 
     <string name="ok">OK</string>
     <string name="yes">Yes</string>
@@ -1201,6 +1201,12 @@
     <string name="mp_selected_game_label" tools:ignore="MissingTranslation">Selected Game</string>
     <string name="mp_select_game_btn" tools:ignore="MissingTranslation">Select Game</string>
     <string name="mp_change_game_btn" tools:ignore="MissingTranslation">Change Game</string>
+    <string name="mp_diagnostics" tools:ignore="MissingTranslation">Multiplayer Diagnostics</string>
+    <string name="mp_diagnostics_title" tools:ignore="MissingTranslation">Multiplayer Diagnostics Report</string>
+    <string name="mp_copy_report" tools:ignore="MissingTranslation">Copy Report</string>
+    <string name="mp_export_report" tools:ignore="MissingTranslation">Save &amp; Share Report</string>
+    <string name="mp_report_copied" tools:ignore="MissingTranslation">Report copied to clipboard</string>
+    <string name="mp_report_saved" tools:ignore="MissingTranslation">Report saved to %1$s</string>
     <string name="freedreno_name_fd_dev_features" translatable="false">FD_DEV_FEATURES</string>
     <string name="freedreno_name_tu_debug" translatable="false">TU_DEBUG</string>
     <string name="freedreno_name_fd_mesa_debug" translatable="false">FD_MESA_DEBUG</string>

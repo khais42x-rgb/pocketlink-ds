@@ -11,6 +11,7 @@ int Start(int mode, const char* name, const char* host, const uint8_t mac[6], in
 int Stop();
 bool Pause(bool paused);
 std::string Snapshot();
+std::string GetDiagnosticsReport();
 bool Active();
 bool LocalFastForwardAllowed();
 void SetLocalFastForwardAllowed(bool allowed);

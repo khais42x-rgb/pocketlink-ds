@@ -2229,6 +2229,7 @@ class EmulatorViewModel @Inject constructor(
                     RomPauseMenuOption.VIEW_ACHIEVEMENTS -> _uiEvent.tryEmit(EmulatorUiEvent.ShowAchievementList)
                     RomPauseMenuOption.SYNC_RETRO_ACHIEVEMENTS -> syncPendingRaSubmissionsFromPauseMenu()
                     RomPauseMenuOption.PRESETS -> _uiEvent.tryEmit(EmulatorUiEvent.ShowDualScreenPresets)
+                    RomPauseMenuOption.MULTIPLAYER_DIAGNOSTICS -> _uiEvent.tryEmit(EmulatorUiEvent.ShowMultiplayerDiagnostics)
                     RomPauseMenuOption.RENDERER_DEBUG -> _uiEvent.tryEmit(EmulatorUiEvent.ShowRendererDebugMenu)
                     RomPauseMenuOption.RESET -> resetEmulator()
                     RomPauseMenuOption.EXIT -> exitEmulator()
@@ -6493,6 +6494,7 @@ class EmulatorViewModel @Inject constructor(
             RomPauseMenuOption.VIEW_ACHIEVEMENTS -> emulatorSession.isRetroAchievementsEnabledForSession()
             RomPauseMenuOption.SYNC_RETRO_ACHIEVEMENTS -> buildRaPendingSyncMenuState().isVisible
             RomPauseMenuOption.RENDERER_DEBUG -> rendererDebugToolsEnabled
+            RomPauseMenuOption.MULTIPLAYER_DIAGNOSTICS -> MultiplayerSession.active
             else -> true
         }
     }

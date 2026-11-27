@@ -93,10 +93,15 @@ import me.magnum.melonds.ui.romlist.composables.romDisplayName
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import me.magnum.melonds.ui.theme.WatermelonMono
 import me.magnum.melonds.ui.theme.SpaceGrotesk
 import me.magnum.melonds.ui.theme.watermelon
 
-private enum class LobbyDialog { NONE, CLOSE, DETAILS, PICK_GAME }
+private enum class LobbyDialog { NONE, CLOSE, DETAILS, PICK_GAME, DIAGNOSTICS }
 
 private data class LobbyToast(val title: String, val message: String, val profile: MultiplayerProfile, val good: Boolean)
 
@@ -246,6 +251,7 @@ fun MultiplayerLobby(
                 Tag(stringResource(if (info?.direct == true || MultiplayerDirectNetwork.current != null) R.string.mp_tag_direct else R.string.mp_tag_wifi), TagKind.GOOD)
                 if (!host) AppBadge(info?.app ?: joiningApp)
                 if (inGame) Tag(stringResource(R.string.mp_tag_in_game), TagKind.HOST)
+                NoticeButton(stringResource(R.string.mp_diagnostics)) { dialog = LobbyDialog.DIAGNOSTICS }
             }) {
                 Mono(stringResource(R.string.mp_players_of, connected, info?.maximum ?: 16), color = colors.text2, size = 11.sp, spacing = 1.sp)
             }
@@ -381,6 +387,12 @@ fun MultiplayerLobby(
                 onDismiss = { dialog = LobbyDialog.NONE },
             )
             LobbyDialog.DETAILS -> DetailsOverlay(info) { dialog = LobbyDialog.NONE }
+            LobbyDialog.DIAGNOSTICS -> DiagnosticsOverlay(
+                context = context,
+                romName = localRom?.name,
+                role = if (host) "Host" else "Guest",
+                onDismiss = { dialog = LobbyDialog.NONE }
+            )
             LobbyDialog.PICK_GAME -> GamePickerOverlay(
                 roms = roms,
                 onSelect = { selected: Rom ->
@@ -586,6 +598,60 @@ private fun GameCard(
                 ) {
                     Text(action, color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiagnosticsOverlay(
+    context: Context,
+    romName: String?,
+    role: String,
+    onDismiss: () -> Unit,
+) {
+    val colors = watermelon
+    val focus = remember { FocusRequester() }
+    val reportText = remember { MultiplayerDiagnostics.generateReport(context, romName) }
+    val scrollState = rememberScrollState()
+    val clipboardManager = LocalClipboardManager.current
+
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+
+    MultiplayerSheet(onDismiss, Modifier.widthIn(max = 640.dp).heightIn(max = 520.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.mp_diagnostics_title), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.weight(1f))
+        }
+        Box(
+            Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(colors.surface2).padding(12.dp)
+                .verticalScroll(scrollState)
+        ) {
+            Text(reportText, color = colors.text, fontFamily = WatermelonMono, fontSize = 12.sp, lineHeight = 16.sp)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Pressable(
+                onClick = {
+                    clipboardManager.setText(AnnotatedString(reportText))
+                    Toast.makeText(context, context.getString(R.string.mp_report_copied), Toast.LENGTH_SHORT).show()
+                },
+                modifier = Modifier.weight(1f).height(44.dp).focusRequester(focus),
+                background = colors.surface2,
+                border = null,
+            ) {
+                Text(stringResource(R.string.mp_copy_report), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            }
+            Pressable(
+                onClick = {
+                    val file = MultiplayerDiagnostics.saveReport(context, role, reportText)
+                    if (file != null) {
+                        Toast.makeText(context, context.getString(R.string.mp_report_saved, file.name), Toast.LENGTH_LONG).show()
+                    }
+                },
+                modifier = Modifier.weight(1f).height(44.dp),
+                background = colors.red,
+                border = null,
+            ) {
+                Text(stringResource(R.string.mp_export_report), color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
         }
     }

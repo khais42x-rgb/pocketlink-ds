@@ -10,4 +10,5 @@ object MultiplayerNative {
     external fun active(): Boolean
     external fun status(): ByteArray
     external fun setLocalFastForwardAllowed(allowed: Boolean)
+    external fun getDiagnosticsReport(): String
 }

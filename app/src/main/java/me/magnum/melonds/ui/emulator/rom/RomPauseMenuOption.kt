@@ -14,6 +14,7 @@ enum class RomPauseMenuOption(override val textResource: Int) : PauseMenuOption 
     SYNC_RETRO_ACHIEVEMENTS(R.string.ra_pending_sync_menu),
     PRESETS(R.string.presets),
     RENDERER_DEBUG(R.string.renderer_debug_menu),
+    MULTIPLAYER_DIAGNOSTICS(R.string.mp_diagnostics),
     RESET(R.string.reset),
     EXIT(R.string.exit)
 }

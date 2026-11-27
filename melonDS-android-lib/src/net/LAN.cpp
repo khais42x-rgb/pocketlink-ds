@@ -1383,7 +1383,17 @@ u16 LAN::SendWMService(u16 peers, const u8* data, u16 length)
 int LAN::ReceiveWMService(WMServicePacket& packet)
 {
     if (WMServiceReceiveFailed) return -1;
-    if (WMServiceReceiveQueue.empty()) ProcessLAN(0);
+    if (WMServiceReceiveQueue.empty())
+    {
+        const auto startTime = std::chrono::steady_clock::now();
+        const auto deadline = startTime + std::chrono::milliseconds(2);
+        while (WMServiceReceiveQueue.empty())
+        {
+            ProcessLAN(0);
+            if (!WMServiceReceiveQueue.empty() || std::chrono::steady_clock::now() >= deadline) break;
+            std::this_thread::sleep_for(std::chrono::microseconds(200));
+        }
+    }
     if (WMServiceReceiveFailed) return -1;
     while (!WMServiceReceiveQueue.empty())
     {
@@ -1595,60 +1605,50 @@ u16 LAN::RecvReplies(int inst, u8* packets, u64 timestamp, u16 aidmask, const Re
     if ((myinstmask & ConnectedBitmask) == ConnectedBitmask)
         return 0;
 
-    const auto startTime = std::chrono::steady_clock::now();
-    const auto timeoutDeadline = startTime + std::chrono::milliseconds(20);
-
     for (;;)
     {
         ProcessLAN(2, wait);
-        while (!RXQueue.empty())
+        if (RXQueue.empty())
         {
-            ENetPacket* enetpacket = RXQueue.front();
-            RXQueue.pop();
-            MPPacketHeader* header = (MPPacketHeader*)&enetpacket->data[0];
-            if (header->Type == 0)
-            {
-                RXDeferredQueue.push(enetpacket);
-                continue;
-            }
-            bool good = true;
-            if ((header->Type & 0xFFFF) != 2)
-                good = false;
-            else if (header->Timestamp < (timestamp > 20000 ? timestamp - 20000 : 0))
-                good = false;
-
-            if (good)
-            {
-                u32 len = header->Length;
-                if (len)
-                {
-                    if (len > 1024) len = 1024;
-
-                    u32 aid = header->Type >> 16;
-                    memcpy(&packets[(aid-1)*1024], &enetpacket->data[sizeof(MPPacketHeader)], len);
-
-                    ret |= (1<<aid);
-                }
-
-                myinstmask |= (1<<header->SenderID);
-            }
-
-            enet_packet_destroy(enetpacket);
+            return ret;
         }
 
-        if (((myinstmask & ConnectedBitmask) == ConnectedBitmask) ||
-            ((ret & aidmask) == aidmask) ||
-            std::chrono::steady_clock::now() >= timeoutDeadline)
+        ENetPacket* enetpacket = RXQueue.front();
+        RXQueue.pop();
+        MPPacketHeader* header = (MPPacketHeader*)&enetpacket->data[0];
+        if (header->Type == 0)
         {
-            break;
+            RXDeferredQueue.push(enetpacket);
+            continue;
+        }
+        bool good = true;
+        if ((header->Type & 0xFFFF) != 2)
+            good = false;
+
+        if (good)
+        {
+            u32 len = header->Length;
+            if (len)
+            {
+                if (len > 1024) len = 1024;
+
+                u32 aid = header->Type >> 16;
+                memcpy(&packets[(aid-1)*1024], &enetpacket->data[sizeof(MPPacketHeader)], len);
+
+                ret |= (1<<aid);
+            }
+
+            myinstmask |= (1<<header->SenderID);
+            if (((myinstmask & ConnectedBitmask) == ConnectedBitmask) ||
+                ((ret & aidmask) == aidmask))
+            {
+                enet_packet_destroy(enetpacket);
+                return ret;
+            }
         }
 
-        std::this_thread::sleep_for(std::chrono::microseconds(500));
+        enet_packet_destroy(enetpacket);
     }
-
-#ifdef __ANDROID__
-    LogLanStats(0x88);
-#endif
 
     return ret;
 }

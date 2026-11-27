@@ -100,6 +100,7 @@ private fun optionIcon(option: PauseMenuOption): ImageVector {
             RomPauseMenuOption.SYNC_RETRO_ACHIEVEMENTS -> Icons.Filled.CloudSync
             RomPauseMenuOption.PRESETS -> Icons.Filled.Monitor
             RomPauseMenuOption.RENDERER_DEBUG -> Icons.Filled.BugReport
+            RomPauseMenuOption.MULTIPLAYER_DIAGNOSTICS -> Icons.Filled.BugReport
             RomPauseMenuOption.RESET -> Icons.Filled.RestartAlt
             RomPauseMenuOption.EXIT -> Icons.AutoMirrored.Filled.Logout
         }

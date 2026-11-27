@@ -95,4 +95,15 @@ Java_me_magnum_melonds_multiplayer_MultiplayerNative_status(JNIEnv* env, jobject
         return output;
     } catch (...) { Fail(env); return nullptr; }
 }
+
+JNIEXPORT jstring JNICALL
+Java_me_magnum_melonds_multiplayer_MultiplayerNative_getDiagnosticsReport(JNIEnv* env, jobject)
+{
+    try {
+        const std::string value = MelonDSAndroid::Multiplayer::GetDiagnosticsReport();
+        return env->NewStringUTF(value.c_str());
+    } catch (...) {
+        return env->NewStringUTF("Error generating native diagnostics report");
+    }
+}
 }

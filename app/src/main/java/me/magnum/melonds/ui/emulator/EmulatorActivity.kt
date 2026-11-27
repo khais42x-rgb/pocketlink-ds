@@ -1,5 +1,8 @@
 package me.magnum.melonds.ui.emulator
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import me.magnum.melonds.multiplayer.MultiplayerDiagnostics
 import me.magnum.melonds.multiplayer.phantom.PhantomPlayer
 import me.magnum.melonds.multiplayer.MultiplayerSession
 
@@ -1207,6 +1210,7 @@ open class EmulatorActivity : AppCompatActivity() {
                             requestOverlayHostFocus()
                         }
                         EmulatorUiEvent.ShowRendererDebugMenu -> showRendererDebugMenu()
+                        EmulatorUiEvent.ShowMultiplayerDiagnostics -> showMultiplayerDiagnosticsDialog()
                         is EmulatorUiEvent.ShowRomSettings -> showRomSettingsMenu(
                             rom = it.rom,
                             renderer = it.renderer,
@@ -2595,6 +2599,26 @@ open class EmulatorActivity : AppCompatActivity() {
                 },
             ),
         )
+    }
+
+    private fun showMultiplayerDiagnosticsDialog() {
+        val report = MultiplayerDiagnostics.generateReport(this, bootRomTitle.value)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.mp_diagnostics_title)
+            .setMessage(report)
+            .setPositiveButton(R.string.mp_copy_report) { _, _ ->
+                val clipboard = getSystemService(ClipboardManager::class.java)
+                clipboard?.setPrimaryClip(ClipData.newPlainText("PocketLink Report", report))
+                Toast.makeText(this, R.string.mp_report_copied, Toast.LENGTH_SHORT).show()
+            }
+            .setNeutralButton(R.string.mp_export_report) { _, _ ->
+                val file = MultiplayerDiagnostics.saveReport(this, "Session", report)
+                if (file != null) {
+                    Toast.makeText(this, getString(R.string.mp_report_saved, file.name), Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun showRendererDebugMenu() {

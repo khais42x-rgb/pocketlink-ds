@@ -52,6 +52,7 @@ android {
         vectorDrawables.useSupportLibrary = true
     }
     buildFeatures {
+        buildConfig = true
         viewBinding = true
         compose = true
         resValues = true
