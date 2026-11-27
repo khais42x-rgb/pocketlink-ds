@@ -1807,6 +1807,12 @@ void WMService::Impl::TryConnect()
             && U16(request.Payload.data() + 0x36) == U16(Peers[id].BSS.data() + 0x36)
             && std::equal(request.Payload.begin() + 0x44, request.Payload.begin() + 0x4A, Peers[id].BSS.begin() + 0x44)) selected = id;
     }
+#ifdef __ANDROID__
+    __android_log_print(ANDROID_LOG_INFO, "PocketLinkWM",
+        "TryConnect: targetMAC=%02X:%02X:%02X:%02X:%02X:%02X selected=%d awaitingAdv=%d",
+        parentMAC[0], parentMAC[1], parentMAC[2], parentMAC[3], parentMAC[4], parentMAC[5],
+        selected, awaitingAdvertisement ? 1 : 0);
+#endif
     if (selected < 0)
     {
         if (awaitingAdvertisement) return;
@@ -1912,6 +1918,11 @@ void WMService::Impl::CancelOperations(u16 error)
 void WMService::Impl::Disconnect(unsigned id, bool notify, std::optional<u16> reason)
 {
     if (id >= 16 || !Peers[id].Connected) return;
+#ifdef __ANDROID__
+    __android_log_print(ANDROID_LOG_INFO, "PocketLinkWM",
+        "Disconnect: id=%u notify=%d reason=%u state=%u parent=%d",
+        id, notify ? 1 : 0, reason.value_or(0), State(), Parent ? 1 : 0);
+#endif
     auto& peer = Peers[id];
     if (notify)
     {
@@ -2230,6 +2241,11 @@ void WMService::Impl::Handle(const Request& request)
         ScanSSIDPrefix = 8;
         OwnAID = Members = 0;
         State(7);
+#ifdef __ANDROID__
+        __android_log_print(ANDROID_LOG_INFO, "PocketLinkWM",
+            "StartParent: channel=%u parentSize=%u childSize=%u maxEntry=%u",
+            Channel, ParentSize, ChildSize, MaxEntry);
+#endif
         Write16(Status + Layout().OperatingMode, 1);
         Write16(Status + Layout().AID, 0);
         if (!Layout().Modern)
@@ -2372,6 +2388,11 @@ void WMService::Impl::Handle(const Request& request)
         ConnectPending = true;
         ConnectDeadline = Now() + 5000000;
         State(6);
+#ifdef __ANDROID__
+        __android_log_print(ANDROID_LOG_INFO, "PocketLinkWM",
+            "StartConnect: payloadSize=%zu targetMAC=%02X:%02X:%02X:%02X:%02X:%02X",
+            request.Payload.size(), request.Payload[4], request.Payload[5], request.Payload[6], request.Payload[7], request.Payload[8], request.Payload[9]);
+#endif
         TryConnect();
         break;
     }
@@ -2398,6 +2419,11 @@ void WMService::Impl::Handle(const Request& request)
         if (State() != 7 && State() != 8) { Queue(Result(api, 3)); break; }
         const u32 rx = request.Arg(4), tx = request.Arg(12);
         const u32 rxSize = request.Arg(8), txSize = request.Arg(16);
+#ifdef __ANDROID__
+        __android_log_print(ANDROID_LOG_INFO, "PocketLinkWM",
+            "StartMP: rx=%u rxSize=%u tx=%u txSize=%u parent=%d",
+            rx, rxSize, tx, txSize, Parent ? 1 : 0);
+#endif
         if (rxSize < (Layout().LegacyRetail() ? 32u : 64u) || rxSize > 65535 || txSize > 65535 || (rx | tx) & 3
             || !Range(rx, rxSize * 2) || !Range(tx, txSize)) { Queue(Result(api, 6)); break; }
         if (Layout().LegacyRetail())
@@ -3485,7 +3511,14 @@ void WMService::Impl::Network(const WMServicePacket& packet)
         break;
     case Message::Connect:
     {
-        if (size != 44 || !U64(data) || !std::equal(peer.Mac.begin(), peer.Mac.end(), data + 8)) return;
+        if (size != 44 || !U64(data) || !std::equal(peer.Mac.begin(), peer.Mac.end(), data + 8)) {
+#ifdef __ANDROID__
+            __android_log_print(ANDROID_LOG_WARN, "PocketLinkWM",
+                "Message::Connect REJECTED: size=%zu (exp 44) token=%llu macMatch=%d",
+                size, static_cast<unsigned long long>(U64(data)), std::equal(peer.Mac.begin(), peer.Mac.end(), data + 8) ? 1 : 0);
+#endif
+            return;
+        }
         const u64 connection = U64(data);
         u16 error = 0, aid = 0;
         if (!Parent || (State() != 7 && State() != 9) || GameInfo.size() < 16) error = 3;
@@ -3500,6 +3533,13 @@ void WMService::Impl::Network(const WMServicePacket& packet)
                     if (!(Members & (1u << candidate))) { aid = candidate; break; }
                 if (!aid) error = 12;
             }
+        }
+        if (error) {
+#ifdef __ANDROID__
+            __android_log_print(ANDROID_LOG_WARN, "PocketLinkWM",
+                "Message::Connect REJECTED error code: %u (Parent=%d State=%u GameInfoSize=%zu)",
+                error, Parent ? 1 : 0, State(), GameInfo.size());
+#endif
         }
         if (!error && !peer.Connected)
         {
@@ -3553,7 +3593,14 @@ void WMService::Impl::Network(const WMServicePacket& packet)
     }
     case Message::Accepted:
     {
-        if (size != 18 || !ConnectPending || ParentID != static_cast<int>(id) || U64(data) != ConnectionID) return;
+        if (size != 18 || !ConnectPending || ParentID != static_cast<int>(id) || U64(data) != ConnectionID) {
+#ifdef __ANDROID__
+            __android_log_print(ANDROID_LOG_WARN, "PocketLinkWM",
+                "Message::Accepted REJECTED: size=%zu (exp 18) ConnectPending=%d ParentID=%d (id=%u) ConnectionID=%llu (rcvd=%llu)",
+                size, ConnectPending ? 1 : 0, ParentID, id, static_cast<unsigned long long>(ConnectionID), static_cast<unsigned long long>(U64(data)));
+#endif
+            return;
+        }
         const u16 error = U16(data + 8), aid = U16(data + 10);
         if (!error && (aid < 1 || aid > 15 || U16(data + 12) > 512 || U16(data + 14) > 512)) return;
         if (!error && Layout().LegacyRetail() && (U16(data + 16) < 1 || U16(data + 16) > 13
