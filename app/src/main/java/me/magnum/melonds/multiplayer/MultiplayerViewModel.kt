@@ -138,6 +138,42 @@ class MultiplayerViewModel @Inject constructor(
         MultiplayerRoom.players(connected.coerceAtLeast(1))
     }
 
+    fun hostOnline(relayHostPort: String, roomCode: String, done: (Boolean) -> Unit) {
+        if (mutableBusy.value) return
+        mutableBusy.value = true
+        mutableFailure.value = null
+        stopSearch()
+        viewModelScope.launch {
+            val ok = try {
+                val result = MultiplayerSession.startOnlineHost(context, profile.value.nickname, relayHostPort, roomCode, 8)
+                result == 0
+            } catch (e: Exception) {
+                android.util.Log.e("MultiplayerViewModel", "Error hosting online room", e)
+                false
+            }
+            mutableBusy.value = false
+            done(ok)
+        }
+    }
+
+    fun joinOnline(relayHostPort: String, roomCode: String, done: (Boolean) -> Unit) {
+        if (mutableBusy.value) return
+        mutableBusy.value = true
+        mutableFailure.value = null
+        stopSearch()
+        viewModelScope.launch {
+            val ok = try {
+                val result = MultiplayerSession.startOnlineGuest(context, profile.value.nickname, relayHostPort, roomCode, 8)
+                result == 0
+            } catch (e: Exception) {
+                android.util.Log.e("MultiplayerViewModel", "Error joining online room", e)
+                false
+            }
+            mutableBusy.value = false
+            done(ok)
+        }
+    }
+
     fun search() {
         if (lease == null) lease = MultiplayerNearby.acquire(context, true) else MultiplayerNearby.resume(context)
     }

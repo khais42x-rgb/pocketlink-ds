@@ -1,6 +1,10 @@
 package me.magnum.melonds.multiplayer
 
+import android.content.Context
+import androidx.compose.material.OutlinedTextField
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.ui.platform.LocalContext
 import android.view.KeyEvent
 import android.os.Build
 import androidx.compose.foundation.layout.ColumnScope
@@ -198,6 +202,7 @@ fun MultiplayerScreen(viewModel: MultiplayerViewModel, pad: SharedFlow<Int>, act
                 onCode = { go(MultiplayerPage.JOIN) },
                 onProfile = { go(MultiplayerPage.PROFILE) },
                 onJoin = { join(it, MultiplayerPage.HUB) },
+                onOnlineDone = { go(MultiplayerPage.LOBBY) },
                 onBack = actions.exit,
             )
             MultiplayerPage.CREATE -> LaunchedEffect(Unit) {
@@ -364,16 +369,38 @@ fun MultiplayerHub(
     onCode: () -> Unit,
     onProfile: () -> Unit,
     onJoin: (MultiplayerViewModel.Nearby) -> Unit,
+    onOnlineDone: () -> Unit,
     onBack: () -> Unit,
 ) {
     val colors = watermelon
     val profile by viewModel.profile.collectAsState()
     val nearby by viewModel.nearby.collectAsState()
     val failure by viewModel.failure.collectAsState()
+    val context = LocalContext.current
     val library by viewModel.roms.collectAsState()
     val focus = remember { FocusRequester() }
     var hubSelectedRom by remember { mutableStateOf<Rom?>(null) }
     var showPickerSheet by remember { mutableStateOf(false) }
+    var showOnlineSheet by remember { mutableStateOf(false) }
+
+    if (showOnlineSheet) {
+        OnlineRoomSheet(
+            context = context,
+            onHostOnline = { relayHostPort, roomCode ->
+                showOnlineSheet = false
+                viewModel.hostOnline(relayHostPort, roomCode) { ok ->
+                    if (ok) onOnlineDone()
+                }
+            },
+            onJoinOnline = { relayHostPort, roomCode ->
+                showOnlineSheet = false
+                viewModel.joinOnline(relayHostPort, roomCode) { ok ->
+                    if (ok) onOnlineDone()
+                }
+            },
+            onDismiss = { showOnlineSheet = false }
+        )
+    }
 
     if (showPickerSheet) {
         GamePickerOverlay(
@@ -421,19 +448,18 @@ fun MultiplayerHub(
             }
         }
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MenuTile({ showOnlineSheet = true }, Modifier.weight(1f).height(52.dp)) {
+                Icon(Icons.Filled.Cloud, null, tint = colors.gold, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(10.dp))
+                TileTitle(stringResource(R.string.mp_online_room), Modifier.weight(1f))
+            }
             val selectedTitle = hubSelectedRom?.let { it.config.customName ?: it.name } ?: stringResource(R.string.mp_select_game_to_play)
-            MenuTile({ showPickerSheet = true }, Modifier.fillMaxWidth().height(52.dp)) {
+            MenuTile({ showPickerSheet = true }, Modifier.weight(1f).height(52.dp)) {
                 Icon(Icons.Filled.SportsEsports, null, tint = colors.green, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Mono(stringResource(R.string.mp_selected_game_label).uppercase(), color = colors.text2, size = 10.sp)
-                    Text(selectedTitle, color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Pressable(
-                    onClick = { showPickerSheet = true },
-                    modifier = Modifier.height(34.dp).clip(RoundedCornerShape(17.dp)).background(colors.surface2).border(1.dp, colors.text.copy(alpha = 0.2f), RoundedCornerShape(17.dp)).padding(horizontal = 12.dp)
-                ) {
-                    Text(stringResource(if (hubSelectedRom != null) R.string.mp_change_game_btn else R.string.mp_select_game_btn), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(selectedTitle, color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -499,6 +525,79 @@ fun roomMeta(room: MultiplayerViewModel.Nearby): Pair<String, Color> {
         else -> colors.text2
     }
     return "${room.players}/${room.maximum} · $kind" to color
+}
+
+@Composable
+private fun OnlineRoomSheet(
+    context: Context,
+    onHostOnline: (relayHostPort: String, roomCode: String) -> Unit,
+    onJoinOnline: (relayHostPort: String, roomCode: String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = watermelon
+    val prefs = remember { context.getSharedPreferences("pocketlink_online_relay", Context.MODE_PRIVATE) }
+    var relayServer by remember { mutableStateOf(prefs.getString("relay_server", "192.168.1.1:42069") ?: "192.168.1.1:42069") }
+    var joinCode by remember { mutableStateOf("") }
+    val focus = remember { FocusRequester() }
+
+    fun randomRoomCode(): String {
+        val chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+        return (1..6).map { chars.random() }.joinToString("")
+    }
+
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+
+    MultiplayerSheet(onDismiss, Modifier.widthIn(max = 560.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.mp_online_room_title), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.weight(1f))
+            AppBadge(stringResource(R.string.mp_tag_relay))
+        }
+        Spacer(Modifier.height(8.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedTextField(
+                value = relayServer,
+                onValueChange = {
+                    relayServer = it
+                    prefs.edit().putString("relay_server", it).apply()
+                },
+                label = { Text(stringResource(R.string.mp_relay_server_label)) },
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                singleLine = true
+            )
+            Pressable(
+                onClick = {
+                    val generatedCode = randomRoomCode()
+                    onHostOnline(relayServer, generatedCode)
+                },
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                background = colors.red,
+                border = null,
+            ) {
+                Text(stringResource(R.string.mp_host_online_room), color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            }
+            Spacer(Modifier.height(4.dp))
+            OutlinedTextField(
+                value = joinCode,
+                onValueChange = { if (it.length <= 6) joinCode = it.uppercase() },
+                label = { Text(stringResource(R.string.mp_enter_room_code_label)) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+            Pressable(
+                onClick = {
+                    if (joinCode.length == 6) {
+                        onJoinOnline(relayServer, joinCode)
+                    }
+                },
+                enabled = joinCode.length == 6,
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                background = if (joinCode.length == 6) colors.green else colors.surface2,
+                border = null,
+            ) {
+                Text(stringResource(R.string.mp_join_online_room), color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            }
+        }
+    }
 }
 
 @Composable

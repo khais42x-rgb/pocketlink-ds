@@ -176,6 +176,12 @@ private:
 
     u32 FrameCount;
 
+    bool IsRelayMode = false;
+    ENetAddress RelayAddress{};
+    std::string RelayRoomCode;
+    u32 RelayPingLastTick = 0;
+
+    static bool ParseRelayUrl(const char* url, std::string& host, u16& port, std::string& roomCode);
     void ProcessDiscovery();
     void ClearReceiveQueue();
     void SendFirmwareBoot();

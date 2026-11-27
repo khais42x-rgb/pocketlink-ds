@@ -366,6 +366,30 @@ void LAN::EndDiscovery()
         Active = false;
 }
 
+bool LAN::ParseRelayUrl(const char* url, std::string& host, u16& port, std::string& roomCode)
+{
+    if (!url || strncmp(url, "relay://", 8) != 0) return false;
+    std::string str(url + 8);
+    size_t slashPos = str.find('/');
+    if (slashPos == std::string::npos) return false;
+    std::string hostPort = str.substr(0, slashPos);
+    roomCode = str.substr(slashPos + 1);
+
+    while (!roomCode.empty() && (roomCode.back() == '\r' || roomCode.back() == '\n' || roomCode.back() == ' '))
+        roomCode.pop_back();
+    for (char& c : roomCode) c = static_cast<char>(toupper(c));
+
+    size_t colonPos = hostPort.find(':');
+    if (colonPos != std::string::npos) {
+        host = hostPort.substr(0, colonPos);
+        port = static_cast<u16>(std::atoi(hostPort.substr(colonPos + 1).c_str()));
+    } else {
+        host = hostPort;
+        port = 42069;
+    }
+    return !host.empty() && port > 0 && !roomCode.empty();
+}
+
 bool LAN::StartHost(const char* playername, int numplayers, bool hle, u32 bindAddress, unsigned interfaceIndex)
 {
     if (!Inited) return false;
@@ -374,16 +398,60 @@ bool LAN::StartHost(const char* playername, int numplayers, bool hle, u32 bindAd
     WMServiceSession = NewWMSession();
     WMServiceTerminal = false;
 
-    ENetAddress addr;
-    addr.host = bindAddress;
-    addr.port = kLANPort;
+    std::string relayHost, roomCode;
+    u16 relayPort = 42069;
+    if (ParseRelayUrl(playername, relayHost, relayPort, roomCode)) {
+        IsRelayMode = true;
+        RelayRoomCode = roomCode;
+        if (enet_address_set_host(&RelayAddress, relayHost.c_str()) != 0) return false;
+        RelayAddress.port = relayPort;
 
-    Host = CreateEndpoint(addr, interfaceIndex);
-    if (!Host)
-    {
-        return false;
+        ENetAddress local{ENET_HOST_ANY, 0};
+        Host = CreateEndpoint(local, 0);
+        if (!Host) return false;
+        SetTrafficPriority(Host);
+
+        std::string req = "PLNK_HOST:" + RelayRoomCode;
+        ENetBuffer buffer;
+        buffer.data = (void*)req.c_str();
+        buffer.dataLength = req.size();
+
+        bool hostOk = false;
+        u32 startTick = (u32)Platform::GetMSCount();
+        while ((u32)Platform::GetMSCount() - startTick < 3000) {
+            enet_socket_send(Host->socket, &RelayAddress, &buffer, 1);
+            enet_uint32 condition = ENET_SOCKET_WAIT_RECEIVE;
+            if (enet_socket_wait(Host->socket, &condition, 300) == 0 && (condition & ENET_SOCKET_WAIT_RECEIVE)) {
+                char replyBuf[128]{};
+                ENetBuffer replyBuffer;
+                replyBuffer.data = replyBuf;
+                replyBuffer.dataLength = sizeof(replyBuf) - 1;
+                ENetAddress fromAddr{};
+                int recvd = enet_socket_receive(Host->socket, &fromAddr, &replyBuffer, 1);
+                if (recvd > 0) {
+                    replyBuf[recvd] = '\0';
+                    if (strstr(replyBuf, "PLNK_HOST_OK") != nullptr) {
+                        hostOk = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if (!hostOk) {
+            enet_host_destroy(Host);
+            Host = nullptr;
+            return false;
+        }
+    } else {
+        IsRelayMode = false;
+        ENetAddress addr;
+        addr.host = bindAddress;
+        addr.port = kLANPort;
+
+        Host = CreateEndpoint(addr, interfaceIndex);
+        if (!Host) return false;
+        SetTrafficPriority(Host);
     }
-    SetTrafficPriority(Host);
 
     Platform::Mutex_Lock(PlayersMutex);
 
@@ -418,22 +486,72 @@ bool LAN::StartClient(const char* playername, const char* host, bool hle, u32 bi
     WMServiceSession = 0;
     WMServiceTerminal = false;
 
-    ENetAddress local{bindAddress, 0};
-    Host = CreateEndpoint(local, interfaceIndex);
-    if (!Host)
-    {
-        return false;
-    }
-    SetTrafficPriority(Host);
+    ENetAddress addr{};
+    std::string relayHost, roomCode;
+    u16 relayPort = 42069;
+    if (ParseRelayUrl(host, relayHost, relayPort, roomCode)) {
+        IsRelayMode = true;
+        RelayRoomCode = roomCode;
+        if (enet_address_set_host(&RelayAddress, relayHost.c_str()) != 0) return false;
+        RelayAddress.port = relayPort;
 
-    ENetAddress addr;
-    if (enet_address_set_host(&addr, host) != 0)
-    {
-        enet_host_destroy(Host);
-        Host = nullptr;
-        return false;
+        ENetAddress local{ENET_HOST_ANY, 0};
+        Host = CreateEndpoint(local, 0);
+        if (!Host) return false;
+        SetTrafficPriority(Host);
+
+        std::string req = "PLNK_JOIN:" + RelayRoomCode;
+        ENetBuffer buffer;
+        buffer.data = (void*)req.c_str();
+        buffer.dataLength = req.size();
+
+        bool joinOk = false;
+        u32 startTick = (u32)Platform::GetMSCount();
+        while ((u32)Platform::GetMSCount() - startTick < 3000) {
+            enet_socket_send(Host->socket, &RelayAddress, &buffer, 1);
+            enet_uint32 condition = ENET_SOCKET_WAIT_RECEIVE;
+            if (enet_socket_wait(Host->socket, &condition, 300) == 0 && (condition & ENET_SOCKET_WAIT_RECEIVE)) {
+                char replyBuf[128]{};
+                ENetBuffer replyBuffer;
+                replyBuffer.data = replyBuf;
+                replyBuffer.dataLength = sizeof(replyBuf) - 1;
+                ENetAddress fromAddr{};
+                int recvd = enet_socket_receive(Host->socket, &fromAddr, &replyBuffer, 1);
+                if (recvd > 0) {
+                    replyBuf[recvd] = '\0';
+                    if (strstr(replyBuf, "PLNK_JOIN_OK") != nullptr) {
+                        joinOk = true;
+                        break;
+                    } else if (strstr(replyBuf, "PLNK_ERR") != nullptr) {
+                        enet_host_destroy(Host);
+                        Host = nullptr;
+                        return false;
+                    }
+                }
+            }
+        }
+        if (!joinOk) {
+            enet_host_destroy(Host);
+            Host = nullptr;
+            return false;
+        }
+        addr = RelayAddress;
+    } else {
+        IsRelayMode = false;
+        ENetAddress local{bindAddress, 0};
+        Host = CreateEndpoint(local, interfaceIndex);
+        if (!Host) return false;
+        SetTrafficPriority(Host);
+
+        if (enet_address_set_host(&addr, host) != 0)
+        {
+            enet_host_destroy(Host);
+            Host = nullptr;
+            return false;
+        }
+        addr.port = kLANPort;
     }
-    addr.port = kLANPort;
+
     ENetPeer* peer = enet_host_connect(Host, &addr, 2, 0);
     if (!peer)
     {
@@ -441,6 +559,7 @@ bool LAN::StartClient(const char* playername, const char* host, bool hle, u32 bi
         Host = nullptr;
         return false;
     }
+    enet_peer_timeout(peer, 0, 15000, 30000);
 
     Platform::Mutex_Lock(PlayersMutex);
 
@@ -635,6 +754,20 @@ void LAN::EndSession()
 
 void LAN::ProcessDiscovery()
 {
+    if (IsRelayMode && Host && Host->socket != ENET_SOCKET_NULL)
+    {
+        u32 tick = (u32)Platform::GetMSCount();
+        if ((tick - RelayPingLastTick) >= 5000)
+        {
+            RelayPingLastTick = tick;
+            std::string ping = "PLNK_PING:" + RelayRoomCode;
+            ENetBuffer buffer;
+            buffer.data = (void*)ping.c_str();
+            buffer.dataLength = ping.size();
+            enet_socket_send(Host->socket, &RelayAddress, &buffer, 1);
+        }
+        return;
+    }
     if (DiscoverySocket == INVALID_SOCKET)
         return;
 

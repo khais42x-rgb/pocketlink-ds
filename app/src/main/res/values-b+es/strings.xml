@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">PocketLink DS v0.2.18</string>
+    <string name="app_name">PocketLink DS v0.3.0</string>
     
     <string name="ok">Ok</string>
     <string name="yes">Sí</string>
@@ -707,6 +707,13 @@
     <string name="mp_export_report">Guardar y compartir</string>
     <string name="mp_report_copied">Informe copiado al portapapeles</string>
     <string name="mp_report_saved">Informe guardado en %1$s</string>
+    <string name="mp_online_room">Sala En Línea</string>
+    <string name="mp_online_room_title">Código de Sala En Línea (Relay UDP)</string>
+    <string name="mp_relay_server_label">Servidor Relay (host:puerto)</string>
+    <string name="mp_host_online_room">Crear Sala En Línea</string>
+    <string name="mp_enter_room_code_label">Ingresa Código (6 Letras)</string>
+    <string name="mp_join_online_room">Unirse a Sala En Línea</string>
+    <string name="mp_tag_relay">RELAY</string>
     <string name="freedreno_restart_button">Reiniciar</string>
     <string name="freedreno_save_failed">No se pudo guardar el ajuste. Pulsa Reiniciar para volver a intentarlo.</string>
     <string name="video_vulkan_driver_import_other_gpu">Instala un ZIP de un driver Vulkan compatible con tu GPU. Si el driver no se puede abrir, el emulador usa el del sistema.</string>

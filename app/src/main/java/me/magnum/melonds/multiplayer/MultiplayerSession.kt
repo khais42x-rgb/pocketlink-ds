@@ -103,6 +103,32 @@ object MultiplayerSession {
         }
     }
 
+    suspend fun startOnlineHost(context: Context, name: String, relayHostPort: String, roomCode: String, maximum: Int = 16): Int = withContext(Dispatchers.IO) {
+        operations.withLock {
+            val player = name.trim().toByteArray(Charsets.UTF_8)
+            require(player.isNotEmpty() && player.size <= 31)
+            val stopped = MultiplayerNative.stop()
+            if (stopped != 0) return@withLock stopped
+            val relayUrl = "relay://$relayHostPort/$roomCode"
+            val code = MultiplayerNative.start(1, player, relayUrl.toByteArray(Charsets.UTF_8), mac(context.applicationContext), maximum, ByteArray(4), 0)
+            if (code == 0) acquireLocks(context)
+            return@withLock code
+        }
+    }
+
+    suspend fun startOnlineGuest(context: Context, name: String, relayHostPort: String, roomCode: String, maximum: Int = 16): Int = withContext(Dispatchers.IO) {
+        operations.withLock {
+            val player = name.trim().toByteArray(Charsets.UTF_8)
+            require(player.isNotEmpty() && player.size <= 31)
+            val stopped = MultiplayerNative.stop()
+            if (stopped != 0) return@withLock stopped
+            val relayUrl = "relay://$relayHostPort/$roomCode"
+            val code = MultiplayerNative.start(2, player, relayUrl.toByteArray(Charsets.UTF_8), mac(context.applicationContext), maximum, ByteArray(4), 0)
+            if (code == 0) acquireLocks(context)
+            return@withLock code
+        }
+    }
+
     suspend fun stop(): Int = withContext(Dispatchers.IO) {
         operations.withLock {
             releaseLocks()
