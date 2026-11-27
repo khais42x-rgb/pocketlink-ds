@@ -2288,6 +2288,11 @@ void WMService::Impl::Handle(const Request& request)
         break;
     case 10:
     {
+        SyncFirmwareMac(Console.GetFirmware(), Mac);
+#ifdef __ANDROID__
+        __android_log_print(ANDROID_LOG_INFO, "PocketLinkWM",
+            "StartScan: channel=%u dwell=%u", request.Half(2), request.Half(8));
+#endif
         if ((State() != 2 && State() != 3 && State() != 5) || ScanPending)
         { Queue(Result(api, 3)); break; }
         if (!Range(request.Arg(4), 192) || request.Half(2) < 1 || request.Half(2) > 13
@@ -2316,6 +2321,11 @@ void WMService::Impl::Handle(const Request& request)
     }
     case 38:
     {
+        SyncFirmwareMac(Console.GetFirmware(), Mac);
+#ifdef __ANDROID__
+        __android_log_print(ANDROID_LOG_INFO, "PocketLinkWM",
+            "StartScanEx: mask=%u dwell=%u", request.Half(2), request.Half(10));
+#endif
         if (Profile != 1) { Queue(Result(api, 4)); break; }
         auto result = Result(api);
         Put16(result.Data.data() + 8, 4);
@@ -2380,6 +2390,7 @@ void WMService::Impl::Handle(const Request& request)
         break;
     case 12:
     {
+        SyncFirmwareMac(Console.GetFirmware(), Mac);
         if (State() != 2 || ConnectPending) { Queue(Result(api, 3)); break; }
         if (Layout().LegacyRetail()) Write(WM7 + 0x10, request.Payload.data(), request.Payload.size());
         Parent = false;
@@ -2416,6 +2427,7 @@ void WMService::Impl::Handle(const Request& request)
     }
     case 14:
     {
+        SyncFirmwareMac(Console.GetFirmware(), Mac);
         if (State() != 7 && State() != 8) { Queue(Result(api, 3)); break; }
         const u32 rx = request.Arg(4), tx = request.Arg(12);
         const u32 rxSize = request.Arg(8), txSize = request.Arg(16);
@@ -2525,6 +2537,11 @@ void WMService::Impl::Handle(const Request& request)
         break;
     case 24:
     {
+        SyncFirmwareMac(Console.GetFirmware(), Mac);
+#ifdef __ANDROID__
+        __android_log_print(ANDROID_LOG_INFO, "PocketLinkWM",
+            "SetParentParameters/StartConnectEx: base=%u", Status + Layout().ParentParameters);
+#endif
         if (GameInfo.size() < 16) { Queue(Result(api, 3)); break; }
         const u32 base = Status + Layout().ParentParameters;
         const u32 shift = Layout().ParentParamShift;

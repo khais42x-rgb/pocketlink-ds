@@ -129,12 +129,26 @@ struct Session {
     bool receiving = false;
     void* owner = nullptr;
     int mode = 0;
-    uint8_t mac[6]{};
+    uint8_t mac[6]{0x00, 0x09, 0xBF, 0x12, 0x34, 0x56};
     uint64_t sent = 0;
     uint64_t received = 0;
     uint64_t replies = 0;
     std::string error;
     std::string snapshot = "{\"mode\":0,\"game\":false,\"players\":[],\"rooms\":[],\"error\":\"\"}";
+
+    Session()
+    {
+        mac[0] = 0x00;
+        mac[1] = 0x09;
+        mac[2] = 0xBF;
+        const uint64_t now = elapsed_ms();
+        const auto pid = static_cast<uint64_t>(getpid());
+        const auto ptr = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(this));
+        const uint64_t seed = now ^ (pid << 16) ^ ptr;
+        mac[3] = static_cast<uint8_t>((seed >> 16) & 0xFF);
+        mac[4] = static_cast<uint8_t>((seed >> 8) & 0xFF);
+        mac[5] = static_cast<uint8_t>(seed & 0xFF);
+    }
 
     ~Session() { stop(); }
 
@@ -457,7 +471,6 @@ bool CopyMac(uint8_t mac[6])
 {
     auto& value = session();
     std::lock_guard<std::mutex> lock(value.mutex);
-    if (!value.enabled) return false;
     std::memcpy(mac, value.mac, sizeof(value.mac));
     return true;
 }
