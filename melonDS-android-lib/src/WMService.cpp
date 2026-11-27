@@ -4,6 +4,10 @@
 #include "Platform.h"
 #include "net/MPInterface.h"
 
+#ifdef __ANDROID__
+#include <android/log.h>
+#endif
+
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -13,6 +17,10 @@
 #include <deque>
 #include <optional>
 #include <vector>
+
+namespace MelonDSAndroid::Multiplayer {
+bool CopyMac(uint8_t mac[6]);
+}
 
 namespace melonDS
 {
@@ -1138,6 +1146,20 @@ struct WMService::Impl
                 return;
             }
             Mac = Console.GetFirmware().GetHeader().MacAddr;
+        if (MelonDSAndroid::Multiplayer::CopyMac(Mac.data())) {
+#ifdef __ANDROID__
+            __android_log_print(ANDROID_LOG_INFO, "PocketLinkLAN",
+                "WMService (replacement) initialized with active unique MAC: %02X:%02X:%02X:%02X:%02X:%02X",
+                Mac[0], Mac[1], Mac[2], Mac[3], Mac[4], Mac[5]);
+#endif
+        }
+            if (MelonDSAndroid::Multiplayer::CopyMac(Mac.data())) {
+#ifdef __ANDROID__
+                __android_log_print(ANDROID_LOG_INFO, "PocketLinkLAN",
+                    "WMService initialized with active unique MAC: %02X:%02X:%02X:%02X:%02X:%02X",
+                    Mac[0], Mac[1], Mac[2], Mac[3], Mac[4], Mac[5]);
+#endif
+            }
             AllowedChannels = Console.GetFirmware().GetHeader().EnabledChannels & 0x3FFE;
             NewEpoch();
         }
@@ -3857,6 +3879,13 @@ void WMService::Impl::Tick()
     {
         if (!Detect(Requests.front())) { Fatal("unsupported replacement WM owner"); return; }
         Mac = Console.GetFirmware().GetHeader().MacAddr;
+        if (MelonDSAndroid::Multiplayer::CopyMac(Mac.data())) {
+#ifdef __ANDROID__
+            __android_log_print(ANDROID_LOG_INFO, "PocketLinkLAN",
+                "WMService (replacement) initialized with active unique MAC: %02X:%02X:%02X:%02X:%02X:%02X",
+                Mac[0], Mac[1], Mac[2], Mac[3], Mac[4], Mac[5]);
+#endif
+        }
         AllowedChannels = Console.GetFirmware().GetHeader().EnabledChannels & 0x3FFE;
         NewEpoch();
     }
