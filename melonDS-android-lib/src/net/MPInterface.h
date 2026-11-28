@@ -52,6 +52,7 @@ struct WMServiceInfo
     int LocalID = -1;
     u16 Peers = 0;
     bool Terminal = false;
+    bool Relay = false;
 };
 
 struct WMServicePacket

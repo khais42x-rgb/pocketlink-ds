@@ -949,6 +949,11 @@ struct WMService::Impl
         return true;
     }
 
+    bool IsRelaySession() const
+    {
+        return Platform::MP_WMInfo(Console.UserData).Relay;
+    }
+
     void ClearBeaconPhase()
     {
         BeaconPhaseValid = false;
@@ -2715,8 +2720,8 @@ u64 WMService::Impl::OperationLifetime() const
     const u64 frame = FrameLifeTime == 0xFFFF ? 0 : (u64(FrameLifeTime) * BeaconPeriod / 100) * 100 * TicksPerMillisecond;
     u64 lifetime = mp && frame ? std::min(mp, frame) : mp ? mp : frame;
     if (lifetime > 0) {
-        constexpr u64 minWifiLifetimeTicks = 33514ULL * 5000; // 5000ms (5s) minimum lifetime for Android Wi-Fi
-        lifetime = std::max(lifetime, minWifiLifetimeTicks);
+        const u64 minTicks = 33514ULL * (IsRelaySession() ? 15000 : 5000);
+        lifetime = std::max(lifetime, minTicks);
     }
     return lifetime;
 }
@@ -3042,7 +3047,8 @@ void WMService::Impl::StartRound()
     const bool minPoll = Layout().Modern ? MPParameters[24] != 0 : Read16(Status + Layout().Booleans) != 0;
     next.PollBitmap = minPoll && next.Packet.Destinations ? eligible & next.Packet.Destinations : eligible;
     next.VSync = RoundCount == 1 || (!Layout().Early && RoundLimit == 1);
-    next.WaitUntil = Now() + 25000;
+    const u64 waitUS = IsRelaySession() ? 500000ULL : 25000ULL;
+    next.WaitUntil = Now() + waitUS;
     if (next.VSync) next.Packet.Header |= 0x8000;
     for (unsigned id = 0; id < Peers.size(); id++)
         if (next.Responses[id].Connection && (next.PollBitmap & (1u << next.Responses[id].AID))) next.Expected |= 1u << id;
@@ -3853,7 +3859,7 @@ void WMService::Impl::PumpOperations()
             ChildKick = false;
             Prepared = PreparePacket(1);
             if (Profile == 3 && BeaconPhaseValid && Read32(Status + 0x1C) == 1) Prepared.Header |= 0x8000;
-            if (ChildPrepareWait) Prepared.WaitUntil = Now() + 25000;
+            if (ChildPrepareWait) Prepared.WaitUntil = Now() + (IsRelaySession() ? 500000ULL : 25000ULL);
             ChildPrepareWait = false;
         }
         PromoteIntent();
@@ -3935,8 +3941,13 @@ void WMService::Impl::WaitForMP(u64 vblankDeadline)
     const bool roundPending = parent || childAck;
     const u64 owner = roundPending ? Round.ID : Prepared.ID;
     const u64 ownedDeadline = roundPending ? Round.WaitUntil : Prepared.WaitUntil;
+    const bool isRelay = IsRelaySession();
     u64 deadline = parent && ownedDeadline ? std::min(frameDeadline, ownedDeadline)
         : ownedDeadline ? ownedDeadline : frameDeadline;
+    if (isRelay && ownedDeadline && ownedDeadline > deadline)
+    {
+        deadline = ownedDeadline;
+    }
     if (parent && vblankDeadline > deadline && Round.Remaining
         && !Round.Packet.Operations.empty() && Now() < vblankDeadline)
     {
@@ -4047,9 +4058,9 @@ void WMService::Impl::Tick()
                 const u16 cam = CAMLifeTimes[Parent ? Peers[id].AID : 1];
                 u64 mpTicks = LifeTime == 0xFFFF ? 0 : LifeTime == 0 ? 64 : (33514ULL * LifeTime * 100 / 64) * 64;
                 u64 camTicks = (cam && cam != 0xFFFF) ? (u64(cam) * 100 * TicksPerMillisecond) : 0;
-                constexpr u64 minWifiInactivityTicks = 33514ULL * 5000;
-                if (mpTicks > 0) mpTicks = std::max(mpTicks, minWifiInactivityTicks);
-                if (camTicks > 0) camTicks = std::max(camTicks, minWifiInactivityTicks);
+                const u64 minInactivityTicks = 33514ULL * (IsRelaySession() ? 15000 : 5000);
+                if (mpTicks > 0) mpTicks = std::max(mpTicks, minInactivityTicks);
+                if (camTicks > 0) camTicks = std::max(camTicks, minInactivityTicks);
                 if ((MP && mpTicks && elapsed > mpTicks)
                     || (camTicks && elapsed > camTicks)) Disconnect(id, true);
             }

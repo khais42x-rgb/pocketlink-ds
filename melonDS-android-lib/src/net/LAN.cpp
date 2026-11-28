@@ -1492,6 +1492,7 @@ WMServiceInfo LAN::GetWMServiceInfo() const
     result.LocalID = MyPlayer.ID;
     result.Peers = GetWMServicePeerMask() & WMServiceCapabilities;
     result.Terminal = WMServiceTerminal;
+    result.Relay = IsRelayMode;
     return result;
 }
 
