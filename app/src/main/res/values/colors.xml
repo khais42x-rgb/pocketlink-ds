@@ -43,7 +43,7 @@
 
     <color name="watermelonGold">#d4a017</color>
     <color name="watermelonFavorite">#ffd23f</color>
-    <color name="watermelonEmulationBg">#0b0a0d</color>
+    <color name="watermelonEmulationBg">#000000</color>
     <color name="watermelonGreenDim">#214f8a2f</color>
     <color name="watermelonSurface2">#eeece7</color>
     <color name="watermelonSurface3">#e3e1db</color>

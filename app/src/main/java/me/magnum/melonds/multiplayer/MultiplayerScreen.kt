@@ -536,7 +536,8 @@ private fun OnlineRoomSheet(
 ) {
     val colors = watermelon
     val prefs = remember { context.getSharedPreferences("pocketlink_online_relay", Context.MODE_PRIVATE) }
-    var relayServer by remember { mutableStateOf(prefs.getString("relay_server", "192.168.1.1:42069") ?: "192.168.1.1:42069") }
+    val defaultRelay = "172.198.49.173:42069"
+    var relayServer by remember { mutableStateOf(prefs.getString("relay_server", defaultRelay) ?: defaultRelay) }
     var joinCode by remember { mutableStateOf("") }
     val focus = remember { FocusRequester() }
 
