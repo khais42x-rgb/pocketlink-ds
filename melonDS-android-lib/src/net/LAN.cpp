@@ -1281,12 +1281,12 @@ void LAN::ProcessLAN(int type, const ReceiveWait* wait)
 
     if (wait)
     {
-        int effectiveTimeout = IsRelayMode ? 350 : MPRecvTimeout;
+        int effectiveTimeout = IsRelayMode ? 1000 : MPRecvTimeout;
         if (type == 2) wait->Callback(wait->Context, effectiveTimeout);
         return;
     }
 
-    int timeout = (type == 2) ? (IsRelayMode ? 350 : MPRecvTimeout) : 0;
+    int timeout = (type == 2) ? (IsRelayMode ? 1000 : MPRecvTimeout) : 0;
     time_last = (u32)Platform::GetMSCount();
 
     ENetEvent event;
@@ -1621,7 +1621,7 @@ int LAN::SendPacketGeneric(u32 type, u8* packet, int len, u64 timestamp)
 
     // TODO make the reliable part optional?
     //u32 flags = ENET_PACKET_FLAG_RELIABLE;
-    u32 flags = (type == 1 || (type & 0xFFFF) == 2 || type == 3)
+    u32 flags = (type == 1 || ((type & 0xFFFF) == 2 && !IsRelayMode) || type == 3)
         ? ENET_PACKET_FLAG_UNSEQUENCED
         : type == 4 ? 0 : ENET_PACKET_FLAG_RELIABLE;
 

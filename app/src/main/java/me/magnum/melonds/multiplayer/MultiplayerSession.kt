@@ -6,6 +6,9 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import me.magnum.melonds.domain.model.RendererConfiguration
 import org.json.JSONObject
 import java.security.SecureRandom
@@ -14,6 +17,12 @@ object MultiplayerSession {
     private val operations = Mutex()
     private var wifiLock: android.net.wifi.WifiManager.WifiLock? = null
     private var wakeLock: android.os.PowerManager.WakeLock? = null
+
+    private val mutableActiveOnlineCode = MutableStateFlow<String?>(null)
+    val activeOnlineCodeFlow: StateFlow<String?> = mutableActiveOnlineCode.asStateFlow()
+    var activeOnlineCode: String?
+        get() = mutableActiveOnlineCode.value
+        private set(value) { mutableActiveOnlineCode.value = value }
 
     val active: Boolean get() = MultiplayerNative.active()
 
@@ -78,6 +87,8 @@ object MultiplayerSession {
     suspend fun start(context: Context, name: String, maximum: Int = 16, code: String = "",
         guestRoute: MultiplayerDirectNetwork.Route? = null): Int = withContext(Dispatchers.IO) {
         operations.withLock {
+            activeOnlineCode = null
+            activeOnlineCode = null
             val player = name.trim().toByteArray(Charsets.UTF_8)
             require(player.isNotEmpty() && player.size <= 31)
             if (guestRoute != null) {
@@ -105,6 +116,8 @@ object MultiplayerSession {
 
     suspend fun startOnlineHost(context: Context, name: String, relayHostPort: String, roomCode: String, maximum: Int = 16): Int = withContext(Dispatchers.IO) {
         operations.withLock {
+            activeOnlineCode = roomCode.uppercase()
+            activeOnlineCode = roomCode.uppercase()
             val player = name.trim().toByteArray(Charsets.UTF_8)
             require(player.isNotEmpty() && player.size <= 31)
             val stopped = MultiplayerNative.stop()
@@ -118,6 +131,8 @@ object MultiplayerSession {
 
     suspend fun startOnlineGuest(context: Context, name: String, relayHostPort: String, roomCode: String, maximum: Int = 16): Int = withContext(Dispatchers.IO) {
         operations.withLock {
+            activeOnlineCode = roomCode.uppercase()
+            activeOnlineCode = roomCode.uppercase()
             val player = name.trim().toByteArray(Charsets.UTF_8)
             require(player.isNotEmpty() && player.size <= 31)
             val stopped = MultiplayerNative.stop()
@@ -131,6 +146,8 @@ object MultiplayerSession {
 
     suspend fun stop(): Int = withContext(Dispatchers.IO) {
         operations.withLock {
+            activeOnlineCode = null
+            activeOnlineCode = null
             releaseLocks()
             val result = MultiplayerNative.stop()
             if (result == 0) {

@@ -126,6 +126,7 @@ fun MultiplayerLobby(
     val roms by viewModel.roms.collectAsState()
     val busy by viewModel.busy.collectAsState()
     val failure by viewModel.failure.collectAsState()
+    val activeOnlineCode by viewModel.activeOnlineCode.collectAsState()
     val info = room?.info
     val host = room?.role == MultiplayerRoom.Role.HOST || (room == null && status.optInt("mode") == 1)
     val seats = remember(status, room) { viewModel.players(status) }
@@ -213,7 +214,8 @@ fun MultiplayerLobby(
         }
     }
 
-    val canStart = host && connected >= 2 && !inGame && (info == null || info.play == MultiplayerRoom.Play.CHAT || info.game != null || localRom != null)
+    val isOnlineSession = activeOnlineCode != null
+    val canStart = host && connected >= 2 && !inGame && (isOnlineSession || info?.play == MultiplayerRoom.Play.CHAT || info?.game != null || localRom != null)
     fun start() {
         if (!canStart) return
         viewModel.start()
@@ -248,7 +250,9 @@ fun MultiplayerLobby(
         CompositionLocalProvider(LocalMultiplayerInteractive provides (dialog == LobbyDialog.NONE)) {
         Column(Modifier.fillMaxSize()) {
             MultiplayerHeader(stringResource(R.string.mp_room_of, hostName), onBack = { dialog = LobbyDialog.CLOSE }, tags = {
-                Tag(stringResource(if (info?.direct == true || MultiplayerDirectNetwork.current != null) R.string.mp_tag_direct else R.string.mp_tag_wifi), TagKind.GOOD)
+                val tagText = if (activeOnlineCode != null) stringResource(R.string.mp_tag_online)
+                    else stringResource(if (info?.direct == true || MultiplayerDirectNetwork.current != null) R.string.mp_tag_direct else R.string.mp_tag_wifi)
+                Tag(tagText, TagKind.GOOD)
                 if (!host) AppBadge(info?.app ?: joiningApp)
                 if (inGame) Tag(stringResource(R.string.mp_tag_in_game), TagKind.HOST)
                 NoticeButton(stringResource(R.string.mp_diagnostics)) { dialog = LobbyDialog.DIAGNOSTICS }
@@ -284,7 +288,19 @@ fun MultiplayerLobby(
                 SeatsPanel(seats, info?.maximum ?: 16, if (wide) 5 else 4, Modifier.fillMaxWidth().weight(1f))
                 Row(Modifier.height(74.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (host) {
-                        CodeCard(info?.code.orEmpty(), Modifier.width(250.dp).fillMaxHeight())
+                        val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
+                        val displayCode = activeOnlineCode ?: info?.code.orEmpty()
+                        CodeCard(
+                            code = displayCode,
+                            modifier = Modifier.width(if (activeOnlineCode != null) 290.dp else 250.dp).fillMaxHeight(),
+                            onlineCode = activeOnlineCode,
+                            onCopyCode = {
+                                if (displayCode.isNotEmpty()) {
+                                    clipboardManager.setText(AnnotatedString(displayCode))
+                                    Toast.makeText(context, context.getString(R.string.mp_code_copied_toast), Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        )
                         GameCard(
                             info = info,
                             rom = localRom,
@@ -523,22 +539,30 @@ private fun FreeSeat(ring: androidx.compose.ui.unit.Dp, modifier: Modifier) {
 }
 
 @Composable
-private fun CodeCard(code: String, modifier: Modifier) {
+private fun CodeCard(code: String, modifier: Modifier, onlineCode: String? = null, onCopyCode: (() -> Unit)? = null) {
     val colors = watermelon
+    val displayCode = onlineCode?.ifEmpty { null } ?: code
+    val isOnline = onlineCode != null
+    val boxCount = if (isOnline) 6 else 4
+    val boxWidth = if (isOnline) 28.dp else 36.dp
+    val boxHeight = if (isOnline) 42.dp else 48.dp
+    val fontSize = if (isOnline) 17.sp else 22.sp
     Row(
-        modifier.clip(RoundedCornerShape(10.dp)).background(tileColor(colors, false, false)).padding(horizontal = 12.dp),
+        modifier.clip(RoundedCornerShape(10.dp)).background(tileColor(colors, false, false))
+            .let { if (onCopyCode != null) it.clickable { onCopyCode() } else it }
+            .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Mono(stringResource(R.string.mp_code_label), size = 10.sp, spacing = 1.sp)
-            Mono(stringResource(R.string.mp_code_for).uppercase(), size = 10.sp, spacing = 1.sp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Mono(if (isOnline) stringResource(R.string.mp_online_code_label) else stringResource(R.string.mp_code_label), size = 10.sp, spacing = 0.5.sp)
+            Mono(stringResource(R.string.mp_code_for).uppercase(), size = 10.sp, spacing = 0.5.sp)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            code.padEnd(4).take(4).forEach { char ->
-                Box(Modifier.size(width = 36.dp, height = 48.dp).clip(RoundedCornerShape(8.dp)).background(colors.surface2)
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            displayCode.padEnd(boxCount).take(boxCount).forEach { char ->
+                Box(Modifier.size(width = boxWidth, height = boxHeight).clip(RoundedCornerShape(8.dp)).background(colors.surface2)
                     .border(1.dp, colors.text.copy(alpha = 0.13f), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                    Text(char.toString(), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 26.sp)
+                    Text(char.toString(), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = fontSize)
                 }
             }
         }

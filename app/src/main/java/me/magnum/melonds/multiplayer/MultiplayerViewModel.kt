@@ -118,6 +118,7 @@ class MultiplayerViewModel @Inject constructor(
     }
 
     val directSupported: Boolean = MultiplayerDirectNetwork.supported(context)
+    val activeOnlineCode: StateFlow<String?> = MultiplayerSession.activeOnlineCodeFlow
 
     fun directPermitted(): Boolean =
         context.checkSelfPermission(MultiplayerDirectNetwork.permission()) == PackageManager.PERMISSION_GRANTED
@@ -145,7 +146,14 @@ class MultiplayerViewModel @Inject constructor(
         stopSearch()
         viewModelScope.launch {
             val ok = try {
-                val result = MultiplayerSession.startOnlineHost(context, profile.value.nickname, relayHostPort, roomCode, 8)
+                val current = roms.value.firstOrNull()
+                val game = if (current != null) {
+                    val id = sourceInfo(current)?.cartridge
+                    MultiplayerRoom.Game(current.config.customName ?: current.name, id?.gameCode.orEmpty(), current.fileName)
+                } else MultiplayerRoom.Game("DS Game", "", "")
+                val code = roomCode.uppercase()
+                MultiplayerRoom.setOnlineHostState(profile.value, code, MultiplayerRoom.Play.CROSS_TITLE, game, 8)
+                val result = MultiplayerSession.startOnlineHost(context, profile.value.nickname, relayHostPort, code, 8)
                 result == 0
             } catch (e: Exception) {
                 android.util.Log.e("MultiplayerViewModel", "Error hosting online room", e)
