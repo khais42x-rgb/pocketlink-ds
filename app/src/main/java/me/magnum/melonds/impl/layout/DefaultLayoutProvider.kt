@@ -107,7 +107,11 @@ class DefaultLayoutProvider(
         val safeWidth = width - safeLeft - safeRight
         val safeHeight = height - safeTop - safeBottom
 
-        val largeButtonsSize = screenUnitsConverter.dpToPixels(140f).toInt()
+        val minDim = minOf(width, height)
+        val largeButtonsSize = (minDim * 0.36f).toInt().coerceIn(
+            screenUnitsConverter.dpToPixels(135f).toInt(),
+            screenUnitsConverter.dpToPixels(195f).toInt()
+        )
         val lrButtonsSize = screenUnitsConverter.dpToPixels(50f).toInt()
         val smallButtonsSize = screenUnitsConverter.dpToPixels(40f).toInt()
         val spacing4dp = screenUnitsConverter.dpToPixels(4f).toInt()
@@ -184,7 +188,11 @@ class DefaultLayoutProvider(
         val safeWidth = width - safeLeft - safeRight
         val safeHeight = height - safeTop - safeBottom
 
-        val largeButtonsSize = screenUnitsConverter.dpToPixels(140f).toInt()
+        val minDim = minOf(width, height)
+        val largeButtonsSize = (minDim * 0.36f).toInt().coerceIn(
+            screenUnitsConverter.dpToPixels(135f).toInt(),
+            screenUnitsConverter.dpToPixels(195f).toInt()
+        )
         val lrButtonsSize = screenUnitsConverter.dpToPixels(50f).toInt()
         val smallButtonsSize = screenUnitsConverter.dpToPixels(40f).toInt()
         val spacing4dp = screenUnitsConverter.dpToPixels(4f).toInt()
@@ -253,7 +261,11 @@ class DefaultLayoutProvider(
         val safeBottom = insets.bottom
         val safeWidth = width - safeLeft - safeRight
 
-        val largeButtonsSize = screenUnitsConverter.dpToPixels(140f).toInt()
+        val minDim = minOf(width, height)
+        val largeButtonsSize = (minDim * 0.36f).toInt().coerceIn(
+            screenUnitsConverter.dpToPixels(135f).toInt(),
+            screenUnitsConverter.dpToPixels(195f).toInt()
+        )
         val lrButtonsSize = screenUnitsConverter.dpToPixels(50f).toInt()
         val smallButtonsSize = screenUnitsConverter.dpToPixels(40f).toInt()
         val spacing4dp = screenUnitsConverter.dpToPixels(4f).toInt()
@@ -306,7 +318,11 @@ class DefaultLayoutProvider(
         val safeBottom = insets.bottom
         val safeHeight = height - safeTop - safeBottom
 
-        val largeButtonsSize = screenUnitsConverter.dpToPixels(140f).toInt()
+        val minDim = minOf(width, height)
+        val largeButtonsSize = (minDim * 0.36f).toInt().coerceIn(
+            screenUnitsConverter.dpToPixels(135f).toInt(),
+            screenUnitsConverter.dpToPixels(195f).toInt()
+        )
         val lrButtonsSize = screenUnitsConverter.dpToPixels(50f).toInt()
         val smallButtonsSize = screenUnitsConverter.dpToPixels(40f).toInt()
         val spacing8dp = screenUnitsConverter.dpToPixels(8f).toInt()

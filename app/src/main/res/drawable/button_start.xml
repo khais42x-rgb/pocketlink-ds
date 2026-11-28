@@ -1,0 +1,19 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="72dp"
+    android:height="28dp"
+    android:viewportWidth="72"
+    android:viewportHeight="28">
+    <path
+        android:pathData="M 10,2 H 62 C 66.4,2 70,5.6 70,10 V 18 C 70,22.4 66.4,26 62,26 H 10 C 5.6,26 2,22.4 2,18 V 10 C 2,5.6 5.6,2 10,2 Z"
+        android:strokeColor="#2B2B30"
+        android:strokeWidth="1.5">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="36" android:startY="2" android:endX="36" android:endY="26" android:type="linear">
+                <item android:offset="0.0" android:color="#7B9A9AA0" />
+                <item android:offset="1.0" android:color="#7B68686E" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#222226" android:pathData="M 18,9 H 24 V 11.5 H 20.5 V 13.5 H 23.5 V 16 H 20.5 V 19 H 18 Z M 27,9 H 33 V 11.5 H 31.5 V 19 H 28.5 V 11.5 H 27 Z M 36,9 H 41 L 43,19 H 40.2 L 39.7,16.5 H 37.3 L 36.8,19 H 34 Z M 38,11.5 L 37.6,14.5 H 39.4 Z M 45,9 H 49.5 C 51.5,9 52.5,10 52.5,11.5 C 52.5,12.8 51.8,13.5 50.5,13.8 L 53,19 H 50 L 48,14.5 H 47.5 V 19 H 45 Z M 47.5,11 V 12.8 H 49.2 C 50,12.8 50.4,12.4 50.4,11.9 C 50.4,11.4 50,11 49.2,11 Z M 55,9 H 61 V 11.5 H 59.5 V 19 H 56.5 V 11.5 H 55 Z" />
+</vector>
