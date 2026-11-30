@@ -184,12 +184,8 @@ class DefaultLayoutProvider(
                 PositionedLayoutComponent(Rect(width / 2 - selectStartWidth - spacing4dp / 2, height - safeBottom - edgeMarginY - selectStartHeight, selectStartWidth, selectStartHeight), LayoutComponent.BUTTON_SELECT),
                 PositionedLayoutComponent(Rect(width / 2 + spacing4dp / 2, height - safeBottom - edgeMarginY - selectStartHeight, selectStartWidth, selectStartHeight), LayoutComponent.BUTTON_START),
 
-                // Drastic-style quick feature buttons across the middle
-                PositionedLayoutComponent(Rect(utilityStartX, utilityButtonsTop, utilityButtonsSize, utilityButtonsSize), LayoutComponent.BUTTON_FAST_FORWARD_TOGGLE),
-                PositionedLayoutComponent(Rect(utilityStartX + utilityButtonsSize + utilitySpacing, utilityButtonsTop, utilityButtonsSize, utilityButtonsSize), LayoutComponent.BUTTON_QUICK_SAVE),
-                PositionedLayoutComponent(Rect(utilityStartX + (utilityButtonsSize + utilitySpacing) * 2, utilityButtonsTop, utilityButtonsSize, utilityButtonsSize), LayoutComponent.BUTTON_PAUSE),
-                PositionedLayoutComponent(Rect(utilityStartX + (utilityButtonsSize + utilitySpacing) * 3, utilityButtonsTop, utilityButtonsSize, utilityButtonsSize), LayoutComponent.BUTTON_QUICK_LOAD),
-                PositionedLayoutComponent(Rect(utilityStartX + (utilityButtonsSize + utilitySpacing) * 4, utilityButtonsTop, utilityButtonsSize, utilityButtonsSize), LayoutComponent.BUTTON_SWAP_SCREENS),
+                // DraStic-style bottom-center ▲ menu trigger
+                PositionedLayoutComponent(Rect((width - selectStartWidth) / 2, height - safeBottom - edgeMarginY - selectStartHeight, selectStartWidth, selectStartHeight), LayoutComponent.BUTTON_PAUSE),
             )
         )
     }
