@@ -30,12 +30,15 @@
             android:id="@+id/textFps"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:padding="8dp"
-            android:background="#A0000000"
-            android:textColor="#00FF00"
-            android:textSize="16sp"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="4dp"
+            android:background="@drawable/bg_fps_pill"
+            android:textColor="#D4D4D8"
+            android:textSize="11sp"
+            android:fontFamily="monospace"
             android:textStyle="bold"
-            tools:text="FPS: 60"/>
+            android:elevation="10dp"
+            tools:text="60 FPS"/>
 
     <TextView
             android:id="@+id/textRenderedIr"

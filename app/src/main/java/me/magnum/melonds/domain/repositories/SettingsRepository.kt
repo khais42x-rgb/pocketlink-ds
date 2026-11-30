@@ -94,6 +94,7 @@ interface SettingsRepository {
     fun isRendererDebugBgObjEnabled(): Flow<Boolean>
     fun isRendererDebugLatchTraceEnabled(): Flow<Boolean>
     fun getFpsCounterPosition(): FpsCounterPosition
+    fun setFpsCounterPosition(position: FpsCounterPosition)
     fun getRenderedIrPosition(): FpsCounterPosition
     fun getVideoInternalResolutionScalingValue(): Int
     fun observeRetroArchShaderRootValid(): Flow<Boolean>

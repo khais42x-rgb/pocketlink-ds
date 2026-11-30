@@ -2229,6 +2229,11 @@ class EmulatorViewModel @Inject constructor(
                     RomPauseMenuOption.VIEW_ACHIEVEMENTS -> _uiEvent.tryEmit(EmulatorUiEvent.ShowAchievementList)
                     RomPauseMenuOption.SYNC_RETRO_ACHIEVEMENTS -> syncPendingRaSubmissionsFromPauseMenu()
                     RomPauseMenuOption.PRESETS -> _uiEvent.tryEmit(EmulatorUiEvent.ShowDualScreenPresets)
+                    RomPauseMenuOption.TOGGLE_FPS -> {
+                        val currentPos = settingsRepository.getFpsCounterPosition()
+                        val nextPos = if (currentPos == FpsCounterPosition.HIDDEN) FpsCounterPosition.TOP_RIGHT else FpsCounterPosition.HIDDEN
+                        settingsRepository.setFpsCounterPosition(nextPos)
+                    }
                     RomPauseMenuOption.MULTIPLAYER_DIAGNOSTICS -> _uiEvent.tryEmit(EmulatorUiEvent.ShowMultiplayerDiagnostics)
                     RomPauseMenuOption.RENDERER_DEBUG -> _uiEvent.tryEmit(EmulatorUiEvent.ShowRendererDebugMenu)
                     RomPauseMenuOption.RESET -> resetEmulator()

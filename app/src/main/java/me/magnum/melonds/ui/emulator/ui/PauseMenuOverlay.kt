@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VideogameAsset
@@ -99,6 +100,7 @@ private fun optionIcon(option: PauseMenuOption): ImageVector {
             RomPauseMenuOption.VIEW_ACHIEVEMENTS -> Icons.Filled.EmojiEvents
             RomPauseMenuOption.SYNC_RETRO_ACHIEVEMENTS -> Icons.Filled.CloudSync
             RomPauseMenuOption.PRESETS -> Icons.Filled.Monitor
+            RomPauseMenuOption.TOGGLE_FPS -> Icons.Filled.Speed
             RomPauseMenuOption.RENDERER_DEBUG -> Icons.Filled.BugReport
             RomPauseMenuOption.MULTIPLAYER_DIAGNOSTICS -> Icons.Filled.BugReport
             RomPauseMenuOption.RESET -> Icons.Filled.RestartAlt

@@ -112,8 +112,24 @@ class DefaultLayoutProvider(
             screenUnitsConverter.dpToPixels(135f).toInt(),
             screenUnitsConverter.dpToPixels(195f).toInt()
         )
-        val lrButtonsSize = screenUnitsConverter.dpToPixels(50f).toInt()
-        val smallButtonsSize = screenUnitsConverter.dpToPixels(40f).toInt()
+        val edgeMarginX = (width * 0.035f).toInt().coerceIn(
+            screenUnitsConverter.dpToPixels(20f).toInt(),
+            screenUnitsConverter.dpToPixels(44f).toInt()
+        )
+        val edgeMarginY = (height * 0.04f).toInt().coerceIn(
+            screenUnitsConverter.dpToPixels(18f).toInt(),
+            screenUnitsConverter.dpToPixels(36f).toInt()
+        )
+
+        val lrWidth = (width * 0.12f).toInt().coerceIn(
+            screenUnitsConverter.dpToPixels(80f).toInt(),
+            screenUnitsConverter.dpToPixels(130f).toInt()
+        )
+        val lrHeight = (lrWidth * 0.38f).toInt()
+        val lrButtonsSize = lrHeight
+        val selectStartWidth = screenUnitsConverter.dpToPixels(64f).toInt()
+        val selectStartHeight = screenUnitsConverter.dpToPixels(28f).toInt()
+        val smallButtonsSize = selectStartHeight
         val spacing4dp = screenUnitsConverter.dpToPixels(4f).toInt()
 
         var screenWidth = safeWidth
@@ -142,14 +158,14 @@ class DefaultLayoutProvider(
 
         val screensBottom = if (singleScreenComponent == null) safeTop + screenHeight * 2 else safeTop + screenHeight
         // Check if there's space to put all the buttons below the screens. If not, place L, R, and utility buttons aligned with the top of the bottom screen
-        val utilityButtonsTop = if (screensBottom + lrButtonsSize + largeButtonsSize > height) {
+        val utilityButtonsTop = if (screensBottom + lrHeight + largeButtonsSize > height) {
             safeTop + screenHeight
         } else {
             screensBottom
         }
 
-        val dpadView = Rect(safeLeft, height - safeBottom - largeButtonsSize, largeButtonsSize, largeButtonsSize)
-        val buttonsView = Rect(width - safeRight - largeButtonsSize, height - safeBottom - largeButtonsSize, largeButtonsSize, largeButtonsSize)
+        val dpadView = Rect(safeLeft + edgeMarginX, height - safeBottom - edgeMarginY - largeButtonsSize, largeButtonsSize, largeButtonsSize)
+        val buttonsView = Rect(width - safeRight - edgeMarginX - largeButtonsSize, height - safeBottom - edgeMarginY - largeButtonsSize, largeButtonsSize, largeButtonsSize)
 
         // Center 5 utility buttons evenly in the space below the bottom screen
         // FastForward, QuickSave, Menu (Pause), QuickLoad, SwapScreens
@@ -163,11 +179,11 @@ class DefaultLayoutProvider(
                 *screenComponents,
                 PositionedLayoutComponent(dpadView, LayoutComponent.DPAD),
                 PositionedLayoutComponent(buttonsView, LayoutComponent.BUTTONS),
-                PositionedLayoutComponent(Rect(safeLeft, utilityButtonsTop, lrButtonsSize, lrButtonsSize), LayoutComponent.BUTTON_L),
-                PositionedLayoutComponent(Rect(width - safeRight - lrButtonsSize, utilityButtonsTop, lrButtonsSize, lrButtonsSize), LayoutComponent.BUTTON_R),
-                PositionedLayoutComponent(Rect(width / 2 - smallButtonsSize - spacing4dp / 2, height - safeBottom - smallButtonsSize, smallButtonsSize, smallButtonsSize), LayoutComponent.BUTTON_SELECT),
-                PositionedLayoutComponent(Rect(width / 2 + spacing4dp / 2, height - safeBottom - smallButtonsSize, smallButtonsSize, smallButtonsSize), LayoutComponent.BUTTON_START),
-                
+                PositionedLayoutComponent(Rect(safeLeft + edgeMarginX, utilityButtonsTop, lrWidth, lrHeight), LayoutComponent.BUTTON_L),
+                PositionedLayoutComponent(Rect(width - safeRight - edgeMarginX - lrWidth, utilityButtonsTop, lrWidth, lrHeight), LayoutComponent.BUTTON_R),
+                PositionedLayoutComponent(Rect(width / 2 - selectStartWidth - spacing4dp / 2, height - safeBottom - edgeMarginY - selectStartHeight, selectStartWidth, selectStartHeight), LayoutComponent.BUTTON_SELECT),
+                PositionedLayoutComponent(Rect(width / 2 + spacing4dp / 2, height - safeBottom - edgeMarginY - selectStartHeight, selectStartWidth, selectStartHeight), LayoutComponent.BUTTON_START),
+
                 // Drastic-style quick feature buttons across the middle
                 PositionedLayoutComponent(Rect(utilityStartX, utilityButtonsTop, utilityButtonsSize, utilityButtonsSize), LayoutComponent.BUTTON_FAST_FORWARD_TOGGLE),
                 PositionedLayoutComponent(Rect(utilityStartX + utilityButtonsSize + utilitySpacing, utilityButtonsTop, utilityButtonsSize, utilityButtonsSize), LayoutComponent.BUTTON_QUICK_SAVE),
@@ -193,8 +209,24 @@ class DefaultLayoutProvider(
             screenUnitsConverter.dpToPixels(135f).toInt(),
             screenUnitsConverter.dpToPixels(195f).toInt()
         )
-        val lrButtonsSize = screenUnitsConverter.dpToPixels(50f).toInt()
-        val smallButtonsSize = screenUnitsConverter.dpToPixels(40f).toInt()
+        val edgeMarginX = (width * 0.035f).toInt().coerceIn(
+            screenUnitsConverter.dpToPixels(20f).toInt(),
+            screenUnitsConverter.dpToPixels(44f).toInt()
+        )
+        val edgeMarginY = (height * 0.04f).toInt().coerceIn(
+            screenUnitsConverter.dpToPixels(18f).toInt(),
+            screenUnitsConverter.dpToPixels(36f).toInt()
+        )
+
+        val lrWidth = (width * 0.12f).toInt().coerceIn(
+            screenUnitsConverter.dpToPixels(80f).toInt(),
+            screenUnitsConverter.dpToPixels(130f).toInt()
+        )
+        val lrHeight = (lrWidth * 0.38f).toInt()
+        val lrButtonsSize = lrHeight
+        val selectStartWidth = screenUnitsConverter.dpToPixels(64f).toInt()
+        val selectStartHeight = screenUnitsConverter.dpToPixels(28f).toInt()
+        val smallButtonsSize = selectStartHeight
         val spacing4dp = screenUnitsConverter.dpToPixels(4f).toInt()
 
         val screenComponents = if (singleScreenComponent == null) {
@@ -220,8 +252,8 @@ class DefaultLayoutProvider(
             arrayOf(PositionedLayoutComponent(offsetScreen, singleScreenComponent))
         }
 
-        val dpadView = Rect(safeLeft, height - safeBottom - largeButtonsSize, largeButtonsSize, largeButtonsSize)
-        val buttonsView = Rect(width - safeRight - largeButtonsSize, height - safeBottom - largeButtonsSize, largeButtonsSize, largeButtonsSize)
+        val dpadView = Rect(safeLeft + edgeMarginX, height - safeBottom - edgeMarginY - largeButtonsSize, largeButtonsSize, largeButtonsSize)
+        val buttonsView = Rect(width - safeRight - edgeMarginX - largeButtonsSize, height - safeBottom - edgeMarginY - largeButtonsSize, largeButtonsSize, largeButtonsSize)
 
         val utilityButtonsSize = screenUnitsConverter.dpToPixels(35f).toInt()
         val utilitySpacing = screenUnitsConverter.dpToPixels(8f).toInt()
@@ -234,10 +266,10 @@ class DefaultLayoutProvider(
                 *screenComponents,
                 PositionedLayoutComponent(dpadView, LayoutComponent.DPAD),
                 PositionedLayoutComponent(buttonsView, LayoutComponent.BUTTONS),
-                PositionedLayoutComponent(Rect(safeLeft, safeTop, lrButtonsSize, lrButtonsSize), LayoutComponent.BUTTON_L),
-                PositionedLayoutComponent(Rect(width - safeRight - lrButtonsSize, safeTop, lrButtonsSize, lrButtonsSize), LayoutComponent.BUTTON_R),
-                PositionedLayoutComponent(Rect((width - spacing4dp) / 2 - smallButtonsSize, height - safeBottom - smallButtonsSize, smallButtonsSize, smallButtonsSize), LayoutComponent.BUTTON_SELECT),
-                PositionedLayoutComponent(Rect((width + spacing4dp) / 2, height - safeBottom - smallButtonsSize, smallButtonsSize, smallButtonsSize), LayoutComponent.BUTTON_START),
+                PositionedLayoutComponent(Rect(safeLeft + edgeMarginX, safeTop, lrWidth, lrHeight), LayoutComponent.BUTTON_L),
+                PositionedLayoutComponent(Rect(width - safeRight - edgeMarginX - lrWidth, safeTop, lrWidth, lrHeight), LayoutComponent.BUTTON_R),
+                PositionedLayoutComponent(Rect(width / 2 - selectStartWidth - spacing4dp / 2, height - safeBottom - edgeMarginY - selectStartHeight, selectStartWidth, selectStartHeight), LayoutComponent.BUTTON_SELECT),
+                PositionedLayoutComponent(Rect(width / 2 + spacing4dp / 2, height - safeBottom - edgeMarginY - selectStartHeight, selectStartWidth, selectStartHeight), LayoutComponent.BUTTON_START),
 
                 PositionedLayoutComponent(Rect(utilityStartX, utilityStartY, utilityButtonsSize, utilityButtonsSize), LayoutComponent.BUTTON_FAST_FORWARD_TOGGLE),
                 PositionedLayoutComponent(Rect(utilityStartX + utilityButtonsSize + utilitySpacing, utilityStartY, utilityButtonsSize, utilityButtonsSize), LayoutComponent.BUTTON_QUICK_SAVE),
@@ -266,8 +298,24 @@ class DefaultLayoutProvider(
             screenUnitsConverter.dpToPixels(135f).toInt(),
             screenUnitsConverter.dpToPixels(195f).toInt()
         )
-        val lrButtonsSize = screenUnitsConverter.dpToPixels(50f).toInt()
-        val smallButtonsSize = screenUnitsConverter.dpToPixels(40f).toInt()
+        val edgeMarginX = (width * 0.035f).toInt().coerceIn(
+            screenUnitsConverter.dpToPixels(20f).toInt(),
+            screenUnitsConverter.dpToPixels(44f).toInt()
+        )
+        val edgeMarginY = (height * 0.04f).toInt().coerceIn(
+            screenUnitsConverter.dpToPixels(18f).toInt(),
+            screenUnitsConverter.dpToPixels(36f).toInt()
+        )
+
+        val lrWidth = (width * 0.12f).toInt().coerceIn(
+            screenUnitsConverter.dpToPixels(80f).toInt(),
+            screenUnitsConverter.dpToPixels(130f).toInt()
+        )
+        val lrHeight = (lrWidth * 0.38f).toInt()
+        val lrButtonsSize = lrHeight
+        val selectStartWidth = screenUnitsConverter.dpToPixels(64f).toInt()
+        val selectStartHeight = screenUnitsConverter.dpToPixels(28f).toInt()
+        val smallButtonsSize = selectStartHeight
         val spacing4dp = screenUnitsConverter.dpToPixels(4f).toInt()
 
         var screenWidth = safeWidth

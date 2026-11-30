@@ -1358,7 +1358,11 @@ class SharedPreferencesSettingsRepository(
     }
 
     override fun getFpsCounterPosition(): FpsCounterPosition {
-        return getEnumPreference("fps_counter_position", FpsCounterPosition.TOP_RIGHT)
+        return getEnumPreference("fps_counter_position", FpsCounterPosition.HIDDEN)
+    }
+
+    override fun setFpsCounterPosition(position: FpsCounterPosition) {
+        preferences.edit().putString("fps_counter_position", position.name).apply()
     }
 
     override fun getRenderedIrPosition(): FpsCounterPosition {

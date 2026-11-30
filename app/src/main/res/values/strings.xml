@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">PocketLink DS v0.3.7</string>
+    <string name="app_name">PocketLink DS v0.3.8</string>
 
     <string name="ok">OK</string>
     <string name="yes">Yes</string>
@@ -96,7 +96,7 @@
     <string name="select_dsiware_title">Select DSiWare title</string>
     <string name="no_dsiware_roms_found">No DSiWare ROMs found</string>
 
-    <string name="info_fps">FPS: %1$d</string>
+    <string name="info_fps">%1$d FPS</string>
     <string name="info_play_time_hours_minutes">Play time: %1$dh %2$dm</string> <!-- Ex: 4h 28m -->
     <string name="info_play_time_minutes">Play time: %1$dm</string> <!-- Ex: 28m -->
     <string name="info_loading">LOADING…</string>
