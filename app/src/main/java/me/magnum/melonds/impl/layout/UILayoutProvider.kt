@@ -85,23 +85,33 @@ class UILayoutProvider(private val defaultLayoutProvider: DefaultLayoutProvider)
     }
 
     private fun cleanDraSticLayout(layout: UILayout): UILayout {
-        val cleanMain = layout.mainScreenLayout.copy(
-            components = layout.mainScreenLayout.components?.filter {
+        fun cleanScreen(screenLayout: ScreenLayout): ScreenLayout {
+            val rawComponents = screenLayout.components ?: return screenLayout
+            val filtered = rawComponents.filter {
                 it.component != LayoutComponent.BUTTON_FAST_FORWARD_TOGGLE &&
                 it.component != LayoutComponent.BUTTON_QUICK_SAVE &&
                 it.component != LayoutComponent.BUTTON_QUICK_LOAD &&
                 it.component != LayoutComponent.BUTTON_SWAP_SCREENS
             }
-        )
-        val cleanSecondary = layout.secondaryScreenLayout.copy(
-            components = layout.secondaryScreenLayout.components?.filter {
-                it.component != LayoutComponent.BUTTON_FAST_FORWARD_TOGGLE &&
-                it.component != LayoutComponent.BUTTON_QUICK_SAVE &&
-                it.component != LayoutComponent.BUTTON_QUICK_LOAD &&
-                it.component != LayoutComponent.BUTTON_SWAP_SCREENS
+            val selectComp = filtered.firstOrNull { it.component == LayoutComponent.BUTTON_SELECT }
+            val startComp = filtered.firstOrNull { it.component == LayoutComponent.BUTTON_START }
+            val pauseComp = filtered.firstOrNull { it.component == LayoutComponent.BUTTON_PAUSE }
+
+            if (selectComp != null && startComp != null && pauseComp != null) {
+                val selectRect = selectComp.rect
+                val startRect = startComp.rect
+                val pauseWidth = pauseComp.rect.width
+                val pauseHeight = pauseComp.rect.height
+                val centerX = (selectRect.x + startRect.x + startRect.width) / 2
+                val newPauseRect = Rect(centerX - pauseWidth / 2, selectRect.y, pauseWidth, pauseHeight)
+                val updated = filtered.map {
+                    if (it.component == LayoutComponent.BUTTON_PAUSE) it.copy(rect = newPauseRect) else it
+                }
+                return screenLayout.copy(components = updated)
             }
-        )
-        return UILayout(cleanMain, cleanSecondary)
+            return screenLayout.copy(components = filtered)
+        }
+        return UILayout(cleanScreen(layout.mainScreenLayout), cleanScreen(layout.secondaryScreenLayout))
     }
 
     /**

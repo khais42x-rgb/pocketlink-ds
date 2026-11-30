@@ -174,6 +174,13 @@ class DefaultLayoutProvider(
         val totalUtilityWidth = (utilityButtonsSize * 5) + (utilitySpacing * 4)
         val utilityStartX = (width - totalUtilityWidth) / 2
 
+        val pauseWidth = screenUnitsConverter.dpToPixels(48f).toInt()
+        val pauseHeight = screenUnitsConverter.dpToPixels(28f).toInt()
+        val pauseX = (width - pauseWidth) / 2
+        val selectX = pauseX - selectStartWidth - spacing4dp * 2
+        val startX = pauseX + pauseWidth + spacing4dp * 2
+        val bottomRowY = height - safeBottom - edgeMarginY - selectStartHeight
+
         return ScreenLayout(
             listOf(
                 *screenComponents,
@@ -181,11 +188,9 @@ class DefaultLayoutProvider(
                 PositionedLayoutComponent(buttonsView, LayoutComponent.BUTTONS),
                 PositionedLayoutComponent(Rect(safeLeft + edgeMarginX, utilityButtonsTop, lrWidth, lrHeight), LayoutComponent.BUTTON_L),
                 PositionedLayoutComponent(Rect(width - safeRight - edgeMarginX - lrWidth, utilityButtonsTop, lrWidth, lrHeight), LayoutComponent.BUTTON_R),
-                PositionedLayoutComponent(Rect(width / 2 - selectStartWidth - spacing4dp / 2, height - safeBottom - edgeMarginY - selectStartHeight, selectStartWidth, selectStartHeight), LayoutComponent.BUTTON_SELECT),
-                PositionedLayoutComponent(Rect(width / 2 + spacing4dp / 2, height - safeBottom - edgeMarginY - selectStartHeight, selectStartWidth, selectStartHeight), LayoutComponent.BUTTON_START),
-
-                // DraStic-style bottom-center ▲ menu trigger
-                PositionedLayoutComponent(Rect((width - selectStartWidth) / 2, height - safeBottom - edgeMarginY - selectStartHeight, selectStartWidth, selectStartHeight), LayoutComponent.BUTTON_PAUSE),
+                PositionedLayoutComponent(Rect(selectX, bottomRowY, selectStartWidth, selectStartHeight), LayoutComponent.BUTTON_SELECT),
+                PositionedLayoutComponent(Rect(pauseX, bottomRowY, pauseWidth, pauseHeight), LayoutComponent.BUTTON_PAUSE),
+                PositionedLayoutComponent(Rect(startX, bottomRowY, selectStartWidth, selectStartHeight), LayoutComponent.BUTTON_START),
             )
         )
     }

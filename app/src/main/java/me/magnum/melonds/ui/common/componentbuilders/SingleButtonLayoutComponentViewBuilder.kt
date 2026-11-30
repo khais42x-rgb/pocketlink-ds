@@ -27,7 +27,7 @@ private class CapsuleTextDrawable(private val label: String) : Drawable() {
         color = Color.parseColor("#2B2B30")
     }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#222226")
+        color = Color.parseColor("#111114")
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         textAlign = Paint.Align.CENTER
     }
@@ -43,8 +43,8 @@ private class CapsuleTextDrawable(private val label: String) : Drawable() {
 
         fillPaint.shader = LinearGradient(
             0f, 0f, 0f, height,
-            Color.parseColor("#7B9A9AA0"),
-            Color.parseColor("#7B68686E"),
+            Color.parseColor("#999A9AA0"),
+            Color.parseColor("#9968686E"),
             Shader.TileMode.CLAMP
         )
 
