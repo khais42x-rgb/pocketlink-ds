@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import me.magnum.melonds.domain.model.Point
 import me.magnum.melonds.domain.model.Rect
 import me.magnum.melonds.domain.model.layout.Insets
+import me.magnum.melonds.domain.model.layout.LayoutComponent
 import me.magnum.melonds.domain.model.layout.LayoutConfiguration
 import me.magnum.melonds.domain.model.layout.LayoutDisplayPair
 import me.magnum.melonds.domain.model.layout.ScreenFold
@@ -70,16 +71,37 @@ class UILayoutProvider(private val defaultLayoutProvider: DefaultLayoutProvider)
 
     private fun getOptimalLayoutForVariant(layoutConfiguration: LayoutConfiguration, variant: UILayoutVariant): UILayout {
         val exactLayoutMatch = layoutConfiguration.layoutVariants[variant]
-        if (exactLayoutMatch != null) {
-            return populateLayoutIfRequired(exactLayoutMatch, variant)
+        val result = if (exactLayoutMatch != null) {
+            populateLayoutIfRequired(exactLayoutMatch, variant)
+        } else {
+            val bestLayoutVariant = findSimilarLayoutVariant(layoutConfiguration, variant)
+            if (bestLayoutVariant != null) {
+                populateLayoutIfRequired(bestLayoutVariant, variant)
+            } else {
+                defaultLayoutProvider.buildDefaultLayout(variant)
+            }
         }
+        return cleanDraSticLayout(result)
+    }
 
-        val bestLayoutVariant = findSimilarLayoutVariant(layoutConfiguration, variant)
-        if (bestLayoutVariant != null) {
-            return populateLayoutIfRequired(bestLayoutVariant, variant)
-        }
-
-        return defaultLayoutProvider.buildDefaultLayout(variant)
+    private fun cleanDraSticLayout(layout: UILayout): UILayout {
+        val cleanMain = layout.mainScreenLayout.copy(
+            components = layout.mainScreenLayout.components?.filter {
+                it.component != LayoutComponent.BUTTON_FAST_FORWARD_TOGGLE &&
+                it.component != LayoutComponent.BUTTON_QUICK_SAVE &&
+                it.component != LayoutComponent.BUTTON_QUICK_LOAD &&
+                it.component != LayoutComponent.BUTTON_SWAP_SCREENS
+            }
+        )
+        val cleanSecondary = layout.secondaryScreenLayout.copy(
+            components = layout.secondaryScreenLayout.components?.filter {
+                it.component != LayoutComponent.BUTTON_FAST_FORWARD_TOGGLE &&
+                it.component != LayoutComponent.BUTTON_QUICK_SAVE &&
+                it.component != LayoutComponent.BUTTON_QUICK_LOAD &&
+                it.component != LayoutComponent.BUTTON_SWAP_SCREENS
+            }
+        )
+        return UILayout(cleanMain, cleanSecondary)
     }
 
     /**

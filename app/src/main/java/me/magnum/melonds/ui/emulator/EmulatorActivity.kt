@@ -587,13 +587,13 @@ open class EmulatorActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setupRadialMenu()
         handler = Handler(mainLooper)
         externalDisplayMode = settingsRepository.getExternalDisplayMode()
         lifecycleOwnerProvider.setCurrentLifecycleOwner(this)
         binding = ActivityEmulatorBinding.inflate(layoutInflater)
         supportRequestWindowFeature(Window.FEATURE_NO_TITLE)
         setContentView(binding.root)
+        setupRadialMenu()
         if (MultiplayerSession.active) {
             lifecycleScope.launch {
                 var notified = false
@@ -1834,6 +1834,9 @@ open class EmulatorActivity : AppCompatActivity() {
     private var showRadialMenuState = mutableStateOf(false)
 
     private fun setupRadialMenu() {
+        binding.composeRadialMenu.setViewCompositionStrategy(
+            androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+        )
         binding.composeRadialMenu.setContent {
             MelonTheme {
                 if (showRadialMenuState.value) {
