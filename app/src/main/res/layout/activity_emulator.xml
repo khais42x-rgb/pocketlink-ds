@@ -88,6 +88,12 @@
             android:layout_marginTop="8dp"
             tools:text="Compiling Vulkan shaders 2/4"/>
 
+    <androidx.compose.ui.platform.ComposeView
+            android:id="@+id/compose_radial_menu"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
     <RelativeLayout
             android:id="@+id/layout_rewind"
             android:layout_width="match_parent"

@@ -7,6 +7,9 @@ import me.magnum.melonds.multiplayer.phantom.PhantomPlayer
 import me.magnum.melonds.multiplayer.MultiplayerSession
 
 import android.content.Context
+import me.magnum.melonds.domain.model.Input
+import me.magnum.melonds.ui.emulator.ui.RadialMenuOverlay
+import me.magnum.melonds.ui.emulator.ui.RadialAction
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
@@ -584,6 +587,7 @@ open class EmulatorActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        setupRadialMenu()
         handler = Handler(mainLooper)
         externalDisplayMode = settingsRepository.getExternalDisplayMode()
         lifecycleOwnerProvider.setCurrentLifecycleOwner(this)
@@ -1184,7 +1188,7 @@ open class EmulatorActivity : AppCompatActivity() {
                             }
                             settingsLauncher.launch(settingsIntent)
                         }
-                        is EmulatorUiEvent.ShowPauseMenu -> showPauseMenu(it.pauseMenu)
+                        is EmulatorUiEvent.ShowPauseMenu -> openRadialMenu()
                         is EmulatorUiEvent.ShowRewindWindow -> showRewindWindow(it.rewindWindow)
                         is EmulatorUiEvent.ShowRomSaveStates -> {
                             val isSaving = it.reason == EmulatorUiEvent.ShowRomSaveStates.Reason.SAVING
@@ -1825,6 +1829,55 @@ open class EmulatorActivity : AppCompatActivity() {
             it.hide(WindowInsetsCompat.Type.navigationBars())
             it.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
+    }
+
+    private var showRadialMenuState = mutableStateOf(false)
+
+    private fun setupRadialMenu() {
+        binding.composeRadialMenu.setContent {
+            MelonTheme {
+                if (showRadialMenuState.value) {
+                    RadialMenuOverlay(
+                        onAction = { action ->
+                            showRadialMenuState.value = false
+                            binding.composeRadialMenu.isGone = true
+                            handleRadialAction(action)
+                        },
+                        onDismiss = {
+                            showRadialMenuState.value = false
+                            binding.composeRadialMenu.isGone = true
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    private fun openRadialMenu() {
+        showRadialMenuState.value = true
+        binding.composeRadialMenu.isVisible = true
+    }
+
+    private fun handleRadialAction(action: RadialAction) {
+        when (action) {
+            RadialAction.FAST_FORWARD -> frontendInputHandler.onKeyPress(Input.FAST_FORWARD)
+            RadialAction.LID -> frontendInputHandler.onKeyPress(Input.HINGE)
+            RadialAction.TOUCH_TOGGLE -> binding.viewLayoutControls.toggleSoftInputVisibility()
+            RadialAction.SAVE_STATE -> frontendInputHandler.onKeyPress(Input.QUICK_SAVE)
+            RadialAction.LAYOUT_CYCLE -> cycleLayoutPreset()
+            RadialAction.FULL_MENU -> viewModel.onPauseMenuOptionSelected(me.magnum.melonds.ui.emulator.rom.RomPauseMenuOption.SETTINGS)
+            RadialAction.SWAP_SCREENS -> binding.viewLayoutControls.swapScreens()
+            RadialAction.LOAD_STATE -> frontendInputHandler.onKeyPress(Input.QUICK_LOAD)
+            RadialAction.TOGGLE_PAD -> binding.viewLayoutControls.toggleSoftInputVisibility()
+            RadialAction.MUTE_AUDIO -> viewModel.onPauseMenuOptionSelected(me.magnum.melonds.ui.emulator.rom.RomPauseMenuOption.TOGGLE_FPS)
+            RadialAction.MIC_BLOW -> frontendInputHandler.onKeyPress(Input.MICROPHONE)
+            RadialAction.TOGGLE_FPS -> viewModel.onPauseMenuOptionSelected(me.magnum.melonds.ui.emulator.rom.RomPauseMenuOption.TOGGLE_FPS)
+            RadialAction.ONLINE_ROOM -> viewModel.onPauseMenuOptionSelected(me.magnum.melonds.ui.emulator.rom.RomPauseMenuOption.MULTIPLAYER_DIAGNOSTICS)
+        }
+    }
+
+    private fun cycleLayoutPreset() {
+        viewModel.cycleLayout()
     }
 
     private fun setupSustainedPerformanceMode() {
