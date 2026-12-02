@@ -1834,24 +1834,22 @@ open class EmulatorActivity : AppCompatActivity() {
     private var showRadialMenuState = mutableStateOf(false)
 
     private fun setupRadialMenu() {
+        binding.composeRadialMenu.isGone = true
         binding.composeRadialMenu.setViewCompositionStrategy(
             androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
         )
         binding.composeRadialMenu.setContent {
             MelonTheme {
-                if (showRadialMenuState.value) {
-                    RadialMenuOverlay(
-                        onAction = { action ->
-                            showRadialMenuState.value = false
-                            binding.composeRadialMenu.isGone = true
-                            handleRadialAction(action)
-                        },
-                        onDismiss = {
-                            showRadialMenuState.value = false
-                            binding.composeRadialMenu.isGone = true
-                        }
-                    )
-                }
+                RadialMenuOverlay(
+                    isOpen = showRadialMenuState.value,
+                    onAction = { action ->
+                        dismissRadialMenu()
+                        handleRadialAction(action)
+                    },
+                    onDismiss = {
+                        dismissRadialMenu()
+                    }
+                )
             }
         }
     }
@@ -1860,6 +1858,11 @@ open class EmulatorActivity : AppCompatActivity() {
         showRadialMenuState.value = true
         binding.composeRadialMenu.isVisible = true
         binding.composeRadialMenu.bringToFront()
+    }
+
+    private fun dismissRadialMenu() {
+        showRadialMenuState.value = false
+        binding.composeRadialMenu.isGone = true
     }
 
     private fun handleRadialAction(action: RadialAction) {
@@ -2456,6 +2459,8 @@ open class EmulatorActivity : AppCompatActivity() {
     private fun handleBackPressed() {
         if (!viewModel.emulatorState.value.isRunning()) {
             viewModel.cancelRomLaunch()
+        } else if (showRadialMenuState.value) {
+            dismissRadialMenu()
         } else if (isRewindWindowOpen()) {
             closeRewindWindow()
         } else {

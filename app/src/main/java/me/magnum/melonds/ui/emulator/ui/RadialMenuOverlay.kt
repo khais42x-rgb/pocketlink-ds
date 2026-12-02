@@ -17,6 +17,8 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import me.magnum.melonds.ui.theme.SpaceGrotesk
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -41,10 +43,29 @@ enum class RadialAction {
 
 @Composable
 fun RadialMenuOverlay(
+    isOpen: Boolean,
     onAction: (RadialAction) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    BackHandler { onDismiss() }
+    if (!isOpen) return
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
+        RadialMenuContent(onAction = onAction, onDismiss = onDismiss)
+    }
+}
+
+@Composable
+private fun RadialMenuContent(
+    onAction: (RadialAction) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    BackHandler(enabled = true) { onDismiss() }
 
     val textMeasurer = rememberTextMeasurer()
 
@@ -190,7 +211,7 @@ fun RadialMenuOverlay(
             )
 
             for ((label, satCenter, color) in satBadges) {
-                drawCircle(color = color, radius = satCenter.x, center = satCenter)
+                drawCircle(color = color, radius = satRadius, center = satCenter)
                 drawCircle(color = dividerColor, radius = satRadius, center = satCenter, style = Stroke(width = 3f))
                 val result = textMeasurer.measure(label, style = TextStyle(color = labelColor, fontSize = 11.sp, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold))
                 drawText(result, topLeft = Offset(satCenter.x - result.size.width / 2f, satCenter.y - result.size.height / 2f))
