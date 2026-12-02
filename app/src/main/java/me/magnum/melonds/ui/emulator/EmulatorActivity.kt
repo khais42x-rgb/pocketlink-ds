@@ -1891,6 +1891,7 @@ open class EmulatorActivity : AppCompatActivity() {
             RadialAction.TOGGLE_PAD -> binding.viewLayoutControls.toggleSoftInputVisibility()
             RadialAction.MUTE_AUDIO -> {
                 isMutedState.value = !isMutedState.value
+                MelonEmulator.setAudioMuted(isMutedState.value)
                 val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                 if (audioManager != null) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {

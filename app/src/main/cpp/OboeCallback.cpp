@@ -2,8 +2,19 @@
 #include "MelonDS.h"
 #include "types.h"
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <utility>
+
+static std::atomic<bool> sAudioMuted{false};
+
+void setNativeAudioMuted(bool muted) {
+    sAudioMuted.store(muted, std::memory_order_release);
+}
+
+bool isNativeAudioMuted() {
+    return sAudioMuted.load(std::memory_order_acquire);
+}
 
 using namespace melonDS;
 
@@ -33,7 +44,7 @@ OboeCallback::onAudioReady(oboe::AudioStream *stream, void *audioData, int32_t n
     melonDS::AudioOutputDrainObservation drain {};
     int readFrames = 0;
 
-    if (!currentInstance)
+    if (!currentInstance || sAudioMuted.load(std::memory_order_acquire))
     {
         std::fill_n(static_cast<s16*>(audioData), numFrames * 2, 0);
         drain.valid = true;

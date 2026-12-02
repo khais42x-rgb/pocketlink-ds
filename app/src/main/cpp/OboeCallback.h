@@ -28,5 +28,8 @@ public:
     void onErrorAfterClose(oboe::AudioStream* stream, oboe::Result result) override;
 };
 
+void setNativeAudioMuted(bool muted);
+bool isNativeAudioMuted();
+
 
 #endif //MELONDS_OBOECALLBACK_H

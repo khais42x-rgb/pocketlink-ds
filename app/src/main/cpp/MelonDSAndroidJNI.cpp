@@ -31,6 +31,7 @@
 #include <memory>
 #include <MelonDS.h>
 #include <MelonDSAudio.h>
+#include "OboeCallback.h"
 #include <RomGbaSlotConfig.h>
 #include <android/asset_manager_jni.h>
 #include "UriFileHandler.h"
@@ -3035,6 +3036,12 @@ JNIEXPORT void JNICALL
 Java_me_magnum_melonds_MelonEmulator_setMuteOnFastForward(JNIEnv* env, jobject thiz, jboolean enabled)
 {
     MelonDSAndroid::setMuteOnFastForward(enabled == JNI_TRUE);
+}
+
+JNIEXPORT void JNICALL
+Java_me_magnum_melonds_MelonEmulator_setAudioMuted(JNIEnv* env, jobject thiz, jboolean muted)
+{
+    setNativeAudioMuted(muted == JNI_TRUE);
 }
 
 JNIEXPORT jint JNICALL
