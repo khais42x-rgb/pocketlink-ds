@@ -1915,8 +1915,13 @@ open class EmulatorActivity : AppCompatActivity() {
                 viewModel.toggleFpsCounterPosition()
                 setupFpsCounter()
             }
-            RadialAction.ONLINE_ROOM -> viewModel.onPauseMenuOptionSelected(me.magnum.melonds.ui.emulator.rom.RomPauseMenuOption.MULTIPLAYER_DIAGNOSTICS)
+            RadialAction.ONLINE_ROOM -> openMultiplayerRoom()
         }
+    }
+
+    private fun openMultiplayerRoom() {
+        val intent = Intent(this, me.magnum.melonds.multiplayer.MultiplayerActivity::class.java)
+        startActivity(intent)
     }
 
     private var isLidClosed = false

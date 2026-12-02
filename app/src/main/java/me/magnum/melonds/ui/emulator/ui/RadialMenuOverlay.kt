@@ -256,7 +256,7 @@ private fun RadialMenuContent(
                         drawText(labelResult, topLeft = Offset(lx - labelResult.size.width / 2f, ly + 5f * density))
                     }
 
-                    // 4 Corner Satellites with Live Indicators
+                    // 4 Corner Satellites in Matte-Grey (#C8C8CE)
                     val satBadges = listOf(
                         Triple("MUTE", Offset(center.x - diag, center.y - diag), 0),
                         Triple("MIC", Offset(center.x + diag, center.y - diag), 1),
@@ -265,14 +265,8 @@ private fun RadialMenuContent(
                     )
 
                     for ((label, satCenter, type) in satBadges) {
-                        val active = when (type) {
-                            0 -> isMuted
-                            1 -> isMicActive
-                            2 -> isFpsVisible
-                            else -> false
-                        }
-                        val badgeBg = if (active) Color(0xFF4F8A2F) else Color(0xFFC8C8CE)
-                        val badgeIconColor = if (active) Color.White else iconColor
+                        val badgeBg = if (type == 1 && isMicActive) Color(0xFF4F8A2F) else Color(0xFFC8C8CE)
+                        val badgeIconColor = if (type == 1 && isMicActive) Color.White else iconColor
 
                         drawCircle(color = badgeBg, radius = satRadius, center = satCenter)
                         drawCircle(color = dividerColor, radius = satRadius, center = satCenter, style = Stroke(width = 3.5f))
@@ -280,7 +274,7 @@ private fun RadialMenuContent(
                         when (type) {
                             0 -> drawMuteIcon(satCenter, 18f * density, badgeIconColor, isMuted)
                             1 -> drawMicIcon(satCenter, 18f * density, badgeIconColor, isMicActive)
-                            2 -> drawFpsIcon(satCenter, 18f * density, badgeIconColor)
+                            2 -> drawFpsIcon(satCenter, 18f * density, badgeIconColor, isFpsVisible)
                             3 -> drawRoomIcon(satCenter, 18f * density, badgeIconColor)
                         }
 
@@ -451,7 +445,7 @@ private fun DrawScope.drawMicIcon(center: Offset, sizePx: Float, color: Color, i
     }
 }
 
-private fun DrawScope.drawFpsIcon(center: Offset, sizePx: Float, color: Color) {
+private fun DrawScope.drawFpsIcon(center: Offset, sizePx: Float, color: Color, isFpsVisible: Boolean) {
     val cy = center.y - 3f
     val path = Path().apply {
         moveTo(center.x + 1f, cy - 6f)
@@ -463,6 +457,9 @@ private fun DrawScope.drawFpsIcon(center: Offset, sizePx: Float, color: Color) {
         close()
     }
     drawPath(path, color)
+    if (!isFpsVisible) {
+        drawLine(Color(0xFFC62828), start = Offset(center.x - 6f, cy - 6f), end = Offset(center.x + 6f, cy + 6f), strokeWidth = 2.5f)
+    }
 }
 
 private fun DrawScope.drawRoomIcon(center: Offset, sizePx: Float, color: Color) {
