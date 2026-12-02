@@ -3144,6 +3144,12 @@ class EmulatorViewModel @Inject constructor(
         return settingsRepository.getFpsCounterPosition()
     }
 
+    fun toggleFpsCounterPosition() {
+        val current = getFpsCounterPosition()
+        val next = if (current == FpsCounterPosition.HIDDEN) FpsCounterPosition.TOP_RIGHT else FpsCounterPosition.HIDDEN
+        settingsRepository.setFpsCounterPosition(next)
+    }
+
     fun getRenderedIrPosition(): FpsCounterPosition {
         return settingsRepository.getRenderedIrPosition()
     }

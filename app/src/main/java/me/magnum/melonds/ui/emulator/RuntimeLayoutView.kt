@@ -150,6 +150,13 @@ class RuntimeLayoutView(context: Context, attrs: AttributeSet? = null) : LayoutV
         updateScreenInputs()
     }
 
+    private var isTouchInputLocked = false
+
+    fun setTouchInputLocked(locked: Boolean) {
+        isTouchInputLocked = locked
+        updateScreenInputs()
+    }
+
     private fun updateScreenInputs() {
         val (touchScreenComponent, nonTouchScreenComponent) = if (areScreensSwapped) {
             LayoutComponent.TOP_SCREEN to LayoutComponent.BOTTOM_SCREEN
@@ -157,8 +164,13 @@ class RuntimeLayoutView(context: Context, attrs: AttributeSet? = null) : LayoutV
             LayoutComponent.BOTTOM_SCREEN to LayoutComponent.TOP_SCREEN
         }
         systemInputHandler?.let {
-            getLayoutComponentView(touchScreenComponent)?.view?.setOnTouchListener(TouchscreenInputHandler(it))
-            getLayoutComponentView(LayoutComponent.HYBRID_SCREEN)?.view?.setOnTouchListener(HybridScreenTouchscreenInputHandler(it))
+            if (!isTouchInputLocked) {
+                getLayoutComponentView(touchScreenComponent)?.view?.setOnTouchListener(TouchscreenInputHandler(it))
+                getLayoutComponentView(LayoutComponent.HYBRID_SCREEN)?.view?.setOnTouchListener(HybridScreenTouchscreenInputHandler(it))
+            } else {
+                getLayoutComponentView(touchScreenComponent)?.view?.setOnTouchListener(null)
+                getLayoutComponentView(LayoutComponent.HYBRID_SCREEN)?.view?.setOnTouchListener(null)
+            }
         }
         getLayoutComponentView(nonTouchScreenComponent)?.view?.setOnTouchListener(null)
     }

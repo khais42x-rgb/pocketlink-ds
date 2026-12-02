@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -54,6 +55,7 @@ fun RadialMenuOverlay(
     isOpen: Boolean,
     isMuted: Boolean = false,
     isMicActive: Boolean = false,
+    isFpsVisible: Boolean = false,
     onAction: (RadialAction) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -69,6 +71,7 @@ fun RadialMenuOverlay(
         RadialMenuContent(
             isMuted = isMuted,
             isMicActive = isMicActive,
+            isFpsVisible = isFpsVisible,
             onAction = onAction,
             onDismiss = onDismiss
         )
@@ -79,6 +82,7 @@ fun RadialMenuOverlay(
 private fun RadialMenuContent(
     isMuted: Boolean,
     isMicActive: Boolean,
+    isFpsVisible: Boolean,
     onAction: (RadialAction) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -97,181 +101,192 @@ private fun RadialMenuContent(
             drawRect(color = Color(0xD008070A))
         }
 
-        val totalClusterDp = 280.dp
-
-        Box(
-            modifier = Modifier
-                .size(totalClusterDp)
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 38.dp)
-                .pointerInput(Unit) {
-                    detectTapGestures { offset ->
-                        val center = Offset(size.width / 2f, size.height / 2f)
-                        val minDim = minOf(size.width, size.height)
-                        val wheelDiameter = minDim * 0.70f
-                        val wheelRadius = wheelDiameter / 2f
-                        val innerRadius = wheelRadius * 0.34f
-                        val satRadius = 22f * density
-                        val satDist = wheelRadius * 1.08f
-                        val diag = 0.7071f * satDist
-
-                        val dx = offset.x - center.x
-                        val dy = offset.y - center.y
-                        val dist = sqrt(dx * dx + dy * dy)
-
-                        val satOffsets = listOf(
-                            RadialAction.MUTE_AUDIO to Offset(center.x - diag, center.y - diag),
-                            RadialAction.MIC_BLOW to Offset(center.x + diag, center.y - diag),
-                            RadialAction.TOGGLE_FPS to Offset(center.x - diag, center.y + diag),
-                            RadialAction.ONLINE_ROOM to Offset(center.x + diag, center.y + diag)
-                        )
-
-                        var clickedSat: RadialAction? = null
-                        for ((action, satCenter) in satOffsets) {
-                            val sdx = offset.x - satCenter.x
-                            val sdy = offset.y - satCenter.y
-                            if (sqrt(sdx * sdx + sdy * sdy) <= satRadius) {
-                                clickedSat = action
-                                break
-                            }
-                        }
-
-                        if (clickedSat != null) {
-                            onAction(clickedSat)
-                            if (clickedSat != RadialAction.MUTE_AUDIO && clickedSat != RadialAction.MIC_BLOW) {
-                                onDismiss()
-                            }
-                            return@detectTapGestures
-                        }
-
-                        if (dist <= innerRadius) {
-                            onAction(RadialAction.FAST_FORWARD)
-                            onDismiss()
-                            return@detectTapGestures
-                        }
-
-                        if (dist <= wheelRadius) {
-                            var angleDeg = Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())).toFloat()
-                            if (angleDeg < 0) angleDeg += 360f
-                            val adjustedAngle = (angleDeg + 112.5f) % 360f
-                            val sliceIndex = (adjustedAngle / 45f).toInt() % 8
-                            val sliceActions = listOf(
-                                RadialAction.LID,
-                                RadialAction.TOUCH_TOGGLE,
-                                RadialAction.SAVE_STATE,
-                                RadialAction.LAYOUT_CYCLE,
-                                RadialAction.FULL_MENU,
-                                RadialAction.SWAP_SCREENS,
-                                RadialAction.LOAD_STATE,
-                                RadialAction.TOGGLE_PAD
-                            )
-                            onAction(sliceActions[sliceIndex])
-                            onDismiss()
-                            return@detectTapGestures
-                        }
-
-                        onDismiss()
-                    }
-                }
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize()
         ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val center = Offset(size.width / 2f, size.height / 2f)
-                val minDim = minOf(size.width, size.height)
-                val wheelDiameter = minDim * 0.70f
-                val wheelRadius = wheelDiameter / 2f
-                val innerRadius = wheelRadius * 0.34f
-                val satRadius = 22f * density
-                val satDist = wheelRadius * 1.08f
-                val diag = 0.7071f * satDist
+            val clusterDp = (minOf(maxWidth, maxHeight) * 0.64f).coerceIn(320.dp, 400.dp)
 
-                val pieColor = Color(0xFFC8C8CE)
-                val dividerColor = Color(0xFF18181B)
-                val iconColor = Color(0xFF18181B)
+            Box(
+                modifier = Modifier
+                    .size(clusterDp)
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 36.dp)
+                    .pointerInput(Unit) {
+                        detectTapGestures { offset ->
+                            val center = Offset(size.width / 2f, size.height / 2f)
+                            val minDim = minOf(size.width, size.height)
+                            val wheelDiameter = minDim * 0.78f
+                            val wheelRadius = wheelDiameter / 2f
+                            val innerRadius = wheelRadius * 0.34f
+                            val satRadius = 27f * density
+                            val satDist = wheelRadius * 1.08f
+                            val diag = 0.7071f * satDist
 
-                for (i in 0 until 8) {
-                    val startAngle = -112.5f + i * 45f
-                    val path = Path().apply {
-                        arcTo(
-                            rect = Rect(
-                                center.x - wheelRadius,
-                                center.y - wheelRadius,
-                                center.x + wheelRadius,
-                                center.y + wheelRadius
-                            ),
-                            startAngleDegrees = startAngle,
-                            sweepAngleDegrees = 45f,
-                            forceMoveTo = false
-                        )
-                        arcTo(
-                            rect = Rect(
-                                center.x - innerRadius,
-                                center.y - innerRadius,
-                                center.x + innerRadius,
-                                center.y + innerRadius
-                            ),
-                            startAngleDegrees = startAngle + 45f,
-                            sweepAngleDegrees = -45f,
-                            forceMoveTo = false
-                        )
-                        close()
+                            val dx = offset.x - center.x
+                            val dy = offset.y - center.y
+                            val dist = sqrt(dx * dx + dy * dy)
+
+                            val satOffsets = listOf(
+                                RadialAction.MUTE_AUDIO to Offset(center.x - diag, center.y - diag),
+                                RadialAction.MIC_BLOW to Offset(center.x + diag, center.y - diag),
+                                RadialAction.TOGGLE_FPS to Offset(center.x - diag, center.y + diag),
+                                RadialAction.ONLINE_ROOM to Offset(center.x + diag, center.y + diag)
+                            )
+
+                            var clickedSat: RadialAction? = null
+                            for ((action, satCenter) in satOffsets) {
+                                val sdx = offset.x - satCenter.x
+                                val sdy = offset.y - satCenter.y
+                                if (sqrt(sdx * sdx + sdy * sdy) <= satRadius) {
+                                    clickedSat = action
+                                    break
+                                }
+                            }
+
+                            if (clickedSat != null) {
+                                onAction(clickedSat)
+                                if (clickedSat != RadialAction.MUTE_AUDIO && clickedSat != RadialAction.MIC_BLOW && clickedSat != RadialAction.TOGGLE_FPS) {
+                                    onDismiss()
+                                }
+                                return@detectTapGestures
+                            }
+
+                            if (dist <= innerRadius) {
+                                onAction(RadialAction.FAST_FORWARD)
+                                onDismiss()
+                                return@detectTapGestures
+                            }
+
+                            if (dist <= wheelRadius) {
+                                var angleDeg = Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())).toFloat()
+                                if (angleDeg < 0) angleDeg += 360f
+                                val adjustedAngle = (angleDeg + 112.5f) % 360f
+                                val sliceIndex = (adjustedAngle / 45f).toInt() % 8
+                                val sliceActions = listOf(
+                                    RadialAction.LID,
+                                    RadialAction.TOUCH_TOGGLE,
+                                    RadialAction.SAVE_STATE,
+                                    RadialAction.LAYOUT_CYCLE,
+                                    RadialAction.FULL_MENU,
+                                    RadialAction.SWAP_SCREENS,
+                                    RadialAction.LOAD_STATE,
+                                    RadialAction.TOGGLE_PAD
+                                )
+                                onAction(sliceActions[sliceIndex])
+                                onDismiss()
+                                return@detectTapGestures
+                            }
+
+                            onDismiss()
+                        }
                     }
-                    drawPath(path, color = pieColor)
-                    drawPath(path, color = dividerColor, style = Stroke(width = 3f))
-                }
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val center = Offset(size.width / 2f, size.height / 2f)
+                    val minDim = minOf(size.width, size.height)
+                    val wheelDiameter = minDim * 0.78f
+                    val wheelRadius = wheelDiameter / 2f
+                    val innerRadius = wheelRadius * 0.34f
+                    val satRadius = 27f * density
+                    val satDist = wheelRadius * 1.08f
+                    val diag = 0.7071f * satDist
 
-                drawCircle(color = Color(0xFF9A9AA0), radius = innerRadius, center = center)
-                drawCircle(color = dividerColor, radius = innerRadius, center = center, style = Stroke(width = 3f))
+                    val pieColor = Color(0xFFC8C8CE)
+                    val dividerColor = Color(0xFF18181B)
+                    val iconColor = Color(0xFF18181B)
 
-                drawFastForwardIcon(center, 18f * density, iconColor)
-                val ffLabel = textMeasurer.measure("FFWD", style = TextStyle(color = iconColor, fontSize = 9.sp, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold))
-                drawText(ffLabel, topLeft = Offset(center.x - ffLabel.size.width / 2f, center.y + 4f * density))
-
-                val sliceLabels = listOf("LID", "TOUCH", "SAVE", "LAYOUT", "MENU", "SWAP", "LOAD", "PAD")
-                for (i in 0 until 8) {
-                    val midAngleRad = Math.toRadians((-90.0 + i * 45.0))
-                    val labelRadius = (innerRadius + wheelRadius) / 2f
-                    val lx = center.x + (labelRadius * cos(midAngleRad)).toFloat()
-                    val ly = center.y + (labelRadius * sin(midAngleRad)).toFloat()
-                    val sliceCenter = Offset(lx, ly)
-
-                    when (i) {
-                        0 -> drawLidIcon(sliceCenter, 16f * density, iconColor)
-                        1 -> drawTouchIcon(sliceCenter, 16f * density, iconColor)
-                        2 -> drawSaveIcon(sliceCenter, 16f * density, iconColor)
-                        3 -> drawLayoutIcon(sliceCenter, 16f * density, iconColor)
-                        4 -> drawMenuIcon(sliceCenter, 16f * density, iconColor)
-                        5 -> drawSwapIcon(sliceCenter, 16f * density, iconColor)
-                        6 -> drawLoadIcon(sliceCenter, 16f * density, iconColor)
-                        7 -> drawPadIcon(sliceCenter, 16f * density, iconColor)
+                    for (i in 0 until 8) {
+                        val startAngle = -112.5f + i * 45f
+                        val path = Path().apply {
+                            arcTo(
+                                rect = Rect(
+                                    center.x - wheelRadius,
+                                    center.y - wheelRadius,
+                                    center.x + wheelRadius,
+                                    center.y + wheelRadius
+                                ),
+                                startAngleDegrees = startAngle,
+                                sweepAngleDegrees = 45f,
+                                forceMoveTo = false
+                            )
+                            arcTo(
+                                rect = Rect(
+                                    center.x - innerRadius,
+                                    center.y - innerRadius,
+                                    center.x + innerRadius,
+                                    center.y + innerRadius
+                                ),
+                                startAngleDegrees = startAngle + 45f,
+                                sweepAngleDegrees = -45f,
+                                forceMoveTo = false
+                            )
+                            close()
+                        }
+                        drawPath(path, color = pieColor)
+                        drawPath(path, color = dividerColor, style = Stroke(width = 3.5f))
                     }
 
-                    val labelResult = textMeasurer.measure(sliceLabels[i], style = TextStyle(color = iconColor, fontSize = 9.sp, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold))
-                    drawText(labelResult, topLeft = Offset(lx - labelResult.size.width / 2f, ly + 4f * density))
-                }
+                    drawCircle(color = Color(0xFF9A9AA0), radius = innerRadius, center = center)
+                    drawCircle(color = dividerColor, radius = innerRadius, center = center, style = Stroke(width = 3.5f))
 
-                val satBadges = listOf(
-                    Triple("MUTE", Offset(center.x - diag, center.y - diag), 0),
-                    Triple("MIC", Offset(center.x + diag, center.y - diag), 1),
-                    Triple("FPS", Offset(center.x - diag, center.y + diag), 2),
-                    Triple("ROOM", Offset(center.x + diag, center.y + diag), 3)
-                )
+                    drawFastForwardIcon(center, 20f * density, iconColor)
+                    val ffLabel = textMeasurer.measure("FFWD", style = TextStyle(color = iconColor, fontSize = 11.sp, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold))
+                    drawText(ffLabel, topLeft = Offset(center.x - ffLabel.size.width / 2f, center.y + 5f * density))
 
-                for ((label, satCenter, type) in satBadges) {
-                    val badgeBg = if (type == 1 && isMicActive) Color(0xFF4F8A2F) else Color(0xFFC8C8CE)
-                    val badgeIconColor = if (type == 1 && isMicActive) Color.White else iconColor
+                    val sliceLabels = listOf("LID", "TOUCH", "SAVE", "LAYOUT", "MENU", "SWAP", "LOAD", "PAD")
+                    for (i in 0 until 8) {
+                        val midAngleRad = Math.toRadians((-90.0 + i * 45.0))
+                        val labelRadius = (innerRadius + wheelRadius) / 2f
+                        val lx = center.x + (labelRadius * cos(midAngleRad)).toFloat()
+                        val ly = center.y + (labelRadius * sin(midAngleRad)).toFloat()
+                        val sliceCenter = Offset(lx, ly)
 
-                    drawCircle(color = badgeBg, radius = satRadius, center = satCenter)
-                    drawCircle(color = dividerColor, radius = satRadius, center = satCenter, style = Stroke(width = 3f))
+                        when (i) {
+                            0 -> drawLidIcon(sliceCenter, 20f * density, iconColor)
+                            1 -> drawTouchIcon(sliceCenter, 20f * density, iconColor)
+                            2 -> drawSaveIcon(sliceCenter, 20f * density, iconColor)
+                            3 -> drawLayoutIcon(sliceCenter, 20f * density, iconColor)
+                            4 -> drawMenuIcon(sliceCenter, 20f * density, iconColor)
+                            5 -> drawSwapIcon(sliceCenter, 20f * density, iconColor)
+                            6 -> drawLoadIcon(sliceCenter, 20f * density, iconColor)
+                            7 -> drawPadIcon(sliceCenter, 20f * density, iconColor)
+                        }
 
-                    when (type) {
-                        0 -> drawMuteIcon(satCenter, 14f * density, badgeIconColor, isMuted)
-                        1 -> drawMicIcon(satCenter, 14f * density, badgeIconColor, isMicActive)
-                        2 -> drawFpsIcon(satCenter, 14f * density, badgeIconColor)
-                        3 -> drawRoomIcon(satCenter, 14f * density, badgeIconColor)
+                        val labelResult = textMeasurer.measure(sliceLabels[i], style = TextStyle(color = iconColor, fontSize = 11.sp, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold))
+                        drawText(labelResult, topLeft = Offset(lx - labelResult.size.width / 2f, ly + 5f * density))
                     }
 
-                    val satLabelRes = textMeasurer.measure(label, style = TextStyle(color = badgeIconColor, fontSize = 8.sp, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold))
-                    drawText(satLabelRes, topLeft = Offset(satCenter.x - satLabelRes.size.width / 2f, satCenter.y + 3f * density))
+                    // 4 Corner Satellites with Live Indicators
+                    val satBadges = listOf(
+                        Triple("MUTE", Offset(center.x - diag, center.y - diag), 0),
+                        Triple("MIC", Offset(center.x + diag, center.y - diag), 1),
+                        Triple("FPS", Offset(center.x - diag, center.y + diag), 2),
+                        Triple("ROOM", Offset(center.x + diag, center.y + diag), 3)
+                    )
+
+                    for ((label, satCenter, type) in satBadges) {
+                        val active = when (type) {
+                            0 -> isMuted
+                            1 -> isMicActive
+                            2 -> isFpsVisible
+                            else -> false
+                        }
+                        val badgeBg = if (active) Color(0xFF4F8A2F) else Color(0xFFC8C8CE)
+                        val badgeIconColor = if (active) Color.White else iconColor
+
+                        drawCircle(color = badgeBg, radius = satRadius, center = satCenter)
+                        drawCircle(color = dividerColor, radius = satRadius, center = satCenter, style = Stroke(width = 3.5f))
+
+                        when (type) {
+                            0 -> drawMuteIcon(satCenter, 18f * density, badgeIconColor, isMuted)
+                            1 -> drawMicIcon(satCenter, 18f * density, badgeIconColor, isMicActive)
+                            2 -> drawFpsIcon(satCenter, 18f * density, badgeIconColor)
+                            3 -> drawRoomIcon(satCenter, 18f * density, badgeIconColor)
+                        }
+
+                        val satLabelRes = textMeasurer.measure(label, style = TextStyle(color = badgeIconColor, fontSize = 9.5.sp, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold))
+                        drawText(satLabelRes, topLeft = Offset(satCenter.x - satLabelRes.size.width / 2f, satCenter.y + 4f * density))
+                    }
                 }
             }
         }

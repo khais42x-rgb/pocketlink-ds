@@ -17,6 +17,7 @@ import android.graphics.Typeface
 import android.hardware.display.DisplayManager
 import android.hardware.input.InputManager
 import android.net.wifi.WifiManager
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -1842,10 +1843,12 @@ open class EmulatorActivity : AppCompatActivity() {
         )
         binding.composeRadialMenu.setContent {
             MelonTheme {
+                val isFpsVisible = viewModel.getFpsCounterPosition() != FpsCounterPosition.HIDDEN
                 RadialMenuOverlay(
                     isOpen = showRadialMenuState.value,
                     isMuted = isMutedState.value,
                     isMicActive = isMicActiveState.value,
+                    isFpsVisible = isFpsVisible,
                     onAction = { action ->
                         handleRadialAction(action)
                     },
@@ -1868,25 +1871,50 @@ open class EmulatorActivity : AppCompatActivity() {
         binding.composeRadialMenu.isGone = true
     }
 
+    private var isTouchInputLocked = false
+
+    private fun toggleTouchInput() {
+        isTouchInputLocked = !isTouchInputLocked
+        binding.viewLayoutControls.setTouchInputLocked(isTouchInputLocked)
+    }
+
     private fun handleRadialAction(action: RadialAction) {
         when (action) {
             RadialAction.FAST_FORWARD -> frontendInputHandler.onKeyPress(Input.FAST_FORWARD)
             RadialAction.LID -> toggleLid()
-            RadialAction.TOUCH_TOGGLE -> binding.viewLayoutControls.toggleSoftInputVisibility()
+            RadialAction.TOUCH_TOGGLE -> toggleTouchInput()
             RadialAction.SAVE_STATE -> frontendInputHandler.onKeyPress(Input.QUICK_SAVE)
             RadialAction.LAYOUT_CYCLE -> cycleLayoutPreset()
             RadialAction.FULL_MENU -> viewModel.onPauseMenuOptionSelected(me.magnum.melonds.ui.emulator.rom.RomPauseMenuOption.SETTINGS)
-            RadialAction.SWAP_SCREENS -> binding.viewLayoutControls.swapScreens()
+            RadialAction.SWAP_SCREENS -> swapScreen()
             RadialAction.LOAD_STATE -> frontendInputHandler.onKeyPress(Input.QUICK_LOAD)
             RadialAction.TOGGLE_PAD -> binding.viewLayoutControls.toggleSoftInputVisibility()
             RadialAction.MUTE_AUDIO -> {
                 isMutedState.value = !isMutedState.value
+                val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                if (audioManager != null) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        val direction = if (isMutedState.value) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE
+                        audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, 0)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        audioManager.setStreamMute(AudioManager.STREAM_MUSIC, isMutedState.value)
+                    }
+                }
             }
             RadialAction.MIC_BLOW -> {
                 isMicActiveState.value = !isMicActiveState.value
-                frontendInputHandler.onKeyPress(Input.MICROPHONE)
+                if (isMicActiveState.value) {
+                    frontendInputHandler.onKeyPress(Input.MICROPHONE)
+                    Toast.makeText(this, "DS Mic: ON", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, "DS Mic: OFF", Toast.LENGTH_SHORT).show()
+                }
             }
-            RadialAction.TOGGLE_FPS -> viewModel.onPauseMenuOptionSelected(me.magnum.melonds.ui.emulator.rom.RomPauseMenuOption.TOGGLE_FPS)
+            RadialAction.TOGGLE_FPS -> {
+                viewModel.toggleFpsCounterPosition()
+                setupFpsCounter()
+            }
             RadialAction.ONLINE_ROOM -> viewModel.onPauseMenuOptionSelected(me.magnum.melonds.ui.emulator.rom.RomPauseMenuOption.MULTIPLAYER_DIAGNOSTICS)
         }
     }
