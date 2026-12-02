@@ -238,5 +238,20 @@ class RuntimeLayoutView(context: Context, attrs: AttributeSet? = null) : LayoutV
                 getLayoutComponentView(component)?.view?.isVisible = true
             }
         }
+        post {
+            pinPauseButtonToAbsoluteBottom(height)
+        }
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        pinPauseButtonToAbsoluteBottom(b - t)
+    }
+
+    private fun pinPauseButtonToAbsoluteBottom(viewHeight: Int) {
+        val pauseView = getLayoutComponentView(LayoutComponent.BUTTON_PAUSE)?.view ?: return
+        if (viewHeight > 0 && pauseView.height > 0) {
+            pauseView.y = (viewHeight - pauseView.height).toFloat()
+        }
     }
 }
