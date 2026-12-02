@@ -126,6 +126,7 @@ interface SettingsRepository {
     fun getDSiCameraStaticImage(): Uri?
 
     fun isSoundEnabled(): Boolean
+    fun setSoundEnabled(enabled: Boolean)
 
     fun isMuteOnFastForwardEnabled(): Boolean
     fun observeMuteOnFastForwardEnabled(): Flow<Boolean>

@@ -1492,6 +1492,10 @@ class SharedPreferencesSettingsRepository(
         return preferences.getBoolean("sound_enabled", true)
     }
 
+    override fun setSoundEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean("sound_enabled", enabled).apply()
+    }
+
     override fun isMuteOnFastForwardEnabled(): Boolean {
         return preferences.getBoolean("audio_mute_on_fast_forward", false)
     }
