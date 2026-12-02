@@ -48,6 +48,8 @@ enum class RadialAction {
 @Composable
 fun RadialMenuOverlay(
     isOpen: Boolean,
+    isMuted: Boolean = false,
+    isMicActive: Boolean = false,
     onAction: (RadialAction) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -60,12 +62,19 @@ fun RadialMenuOverlay(
             decorFitsSystemWindows = false
         )
     ) {
-        RadialMenuContent(onAction = onAction, onDismiss = onDismiss)
+        RadialMenuContent(
+            isMuted = isMuted,
+            isMicActive = isMicActive,
+            onAction = onAction,
+            onDismiss = onDismiss
+        )
     }
 }
 
 @Composable
 private fun RadialMenuContent(
+    isMuted: Boolean,
+    isMicActive: Boolean,
     onAction: (RadialAction) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -79,7 +88,7 @@ private fun RadialMenuContent(
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
                     val minDim = minOf(size.width, size.height)
-                    val wheelDiameter = (minDim * 0.54f).coerceIn(210f * density, 270f * density)
+                    val wheelDiameter = (minDim * 0.52f).coerceIn(200f * density, 260f * density)
                     val wheelRadius = wheelDiameter / 2f
                     val innerRadius = wheelRadius * 0.34f
                     val satRadius = 22f * density
@@ -87,7 +96,7 @@ private fun RadialMenuContent(
                     val diag = 0.7071f * satDist
 
                     val centerX = size.width / 2f
-                    val centerY = (size.height * 0.58f).coerceIn(wheelRadius + satDist + 30f * density, size.height - satDist - satRadius - 40f * density)
+                    val centerY = (size.height - wheelRadius - satDist - 36f * density).coerceAtLeast(wheelRadius + satDist + 20f * density)
                     val center = Offset(centerX, centerY)
 
                     val dx = offset.x - center.x
@@ -113,7 +122,9 @@ private fun RadialMenuContent(
 
                     if (clickedSat != null) {
                         onAction(clickedSat)
-                        onDismiss()
+                        if (clickedSat != RadialAction.MUTE_AUDIO && clickedSat != RadialAction.MIC_BLOW) {
+                            onDismiss()
+                        }
                         return@detectTapGestures
                     }
 
@@ -149,7 +160,7 @@ private fun RadialMenuContent(
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val minDim = minOf(size.width, size.height)
-            val wheelDiameter = (minDim * 0.54f).coerceIn(210f * density, 270f * density)
+            val wheelDiameter = (minDim * 0.52f).coerceIn(200f * density, 260f * density)
             val wheelRadius = wheelDiameter / 2f
             val innerRadius = wheelRadius * 0.34f
             val satRadius = 22f * density
@@ -157,7 +168,7 @@ private fun RadialMenuContent(
             val diag = 0.7071f * satDist
 
             val centerX = size.width / 2f
-            val centerY = (size.height * 0.58f).coerceIn(wheelRadius + satDist + 30f * density, size.height - satDist - satRadius - 40f * density)
+            val centerY = (size.height - wheelRadius - satDist - 36f * density).coerceAtLeast(wheelRadius + satDist + 20f * density)
             val center = Offset(centerX, centerY)
 
             drawRect(color = Color(0xD008070A))
@@ -227,6 +238,7 @@ private fun RadialMenuContent(
                 drawText(labelResult, topLeft = Offset(lx - labelResult.size.width / 2f, ly + 4f * density))
             }
 
+            // 4 Corner Satellites with Live MUTE & MIC Status
             val satBadges = listOf(
                 Triple("MUTE", Offset(center.x - diag, center.y - diag), 0),
                 Triple("MIC", Offset(center.x + diag, center.y - diag), 1),
@@ -235,17 +247,20 @@ private fun RadialMenuContent(
             )
 
             for ((label, satCenter, type) in satBadges) {
-                drawCircle(color = Color(0xFFC8C8CE), radius = satRadius, center = satCenter)
+                val badgeBg = if (type == 1 && isMicActive) Color(0xFF4F8A2F) else Color(0xFFC8C8CE)
+                val badgeIconColor = if (type == 1 && isMicActive) Color.White else iconColor
+
+                drawCircle(color = badgeBg, radius = satRadius, center = satCenter)
                 drawCircle(color = dividerColor, radius = satRadius, center = satCenter, style = Stroke(width = 3f))
 
                 when (type) {
-                    0 -> drawMuteIcon(satCenter, 14f * density, iconColor)
-                    1 -> drawMicIcon(satCenter, 14f * density, iconColor)
-                    2 -> drawFpsIcon(satCenter, 14f * density, iconColor)
-                    3 -> drawRoomIcon(satCenter, 14f * density, iconColor)
+                    0 -> drawMuteIcon(satCenter, 14f * density, badgeIconColor, isMuted)
+                    1 -> drawMicIcon(satCenter, 14f * density, badgeIconColor, isMicActive)
+                    2 -> drawFpsIcon(satCenter, 14f * density, badgeIconColor)
+                    3 -> drawRoomIcon(satCenter, 14f * density, badgeIconColor)
                 }
 
-                val satLabelRes = textMeasurer.measure(label, style = TextStyle(color = iconColor, fontSize = 8.sp, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold))
+                val satLabelRes = textMeasurer.measure(label, style = TextStyle(color = badgeIconColor, fontSize = 8.sp, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold))
                 drawText(satLabelRes, topLeft = Offset(satCenter.x - satLabelRes.size.width / 2f, satCenter.y + 3f * density))
             }
         }
@@ -377,7 +392,7 @@ private fun DrawScope.drawPadIcon(center: Offset, sizePx: Float, color: Color) {
     drawPath(path, color)
 }
 
-private fun DrawScope.drawMuteIcon(center: Offset, sizePx: Float, color: Color) {
+private fun DrawScope.drawMuteIcon(center: Offset, sizePx: Float, color: Color, isMuted: Boolean) {
     val cy = center.y - 3f
     val w = sizePx * 0.4f
     val path = Path().apply {
@@ -390,16 +405,24 @@ private fun DrawScope.drawMuteIcon(center: Offset, sizePx: Float, color: Color) 
         close()
     }
     drawPath(path, color)
-    drawLine(Color(0xFFC62828), start = Offset(center.x + 4f, cy - w / 2f), end = Offset(center.x + w + 2f, cy + w / 2f), strokeWidth = 2.5f)
+    if (isMuted) {
+        drawLine(Color(0xFFC62828), start = Offset(center.x + 4f, cy - w / 2f), end = Offset(center.x + w + 2f, cy + w / 2f), strokeWidth = 2.5f)
+    } else {
+        val arc = Rect(center.x + 3f, cy - 5f, center.x + 9f, cy + 5f)
+        drawArc(color, startAngle = -60f, sweepAngle = 120f, useCenter = false, topLeft = arc.topLeft, size = arc.size, style = Stroke(width = 2f))
+    }
 }
 
-private fun DrawScope.drawMicIcon(center: Offset, sizePx: Float, color: Color) {
+private fun DrawScope.drawMicIcon(center: Offset, sizePx: Float, color: Color, isMicActive: Boolean) {
     val cy = center.y - 3f
     val w = sizePx * 0.25f
     val h = sizePx * 0.45f
     drawRoundRect(color, topLeft = Offset(center.x - w / 2f, cy - h / 2f - 2f), size = Size(w, h), cornerRadius = CornerRadius(w / 2f, w / 2f), style = Stroke(width = 2f))
     drawLine(color, start = Offset(center.x, cy + h / 2f - 2f), end = Offset(center.x, cy + h / 2f + 3f), strokeWidth = 2f)
     drawLine(color, start = Offset(center.x - w, cy + h / 2f + 3f), end = Offset(center.x + w, cy + h / 2f + 3f), strokeWidth = 2f)
+    if (!isMicActive) {
+        drawLine(Color(0xFFC62828), start = Offset(center.x - w - 1f, cy - h / 2f), end = Offset(center.x + w + 1f, cy + h / 2f + 2f), strokeWidth = 2.5f)
+    }
 }
 
 private fun DrawScope.drawFpsIcon(center: Offset, sizePx: Float, color: Color) {

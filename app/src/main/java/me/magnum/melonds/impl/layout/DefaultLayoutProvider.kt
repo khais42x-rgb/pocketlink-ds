@@ -178,7 +178,7 @@ class DefaultLayoutProvider(
         val utilityStartX = (width - totalUtilityWidth) / 2
 
         val pauseX = (width - pauseWidth) / 2
-        val pauseY = height - safeBottom - pauseHeight
+        val pauseY = height - pauseHeight
         val selectX = pauseX - clearanceGap - selectStartWidth
         val startX = pauseX + pauseWidth + clearanceGap
         val bottomRowY = height - safeBottom - edgeMarginY - selectStartHeight

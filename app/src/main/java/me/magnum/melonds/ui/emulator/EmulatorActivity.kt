@@ -1832,6 +1832,8 @@ open class EmulatorActivity : AppCompatActivity() {
     }
 
     private var showRadialMenuState = mutableStateOf(false)
+    private var isMutedState = mutableStateOf(false)
+    private var isMicActiveState = mutableStateOf(false)
 
     private fun setupRadialMenu() {
         binding.composeRadialMenu.isGone = true
@@ -1842,8 +1844,9 @@ open class EmulatorActivity : AppCompatActivity() {
             MelonTheme {
                 RadialMenuOverlay(
                     isOpen = showRadialMenuState.value,
+                    isMuted = isMutedState.value,
+                    isMicActive = isMicActiveState.value,
                     onAction = { action ->
-                        dismissRadialMenu()
                         handleRadialAction(action)
                     },
                     onDismiss = {
@@ -1876,8 +1879,13 @@ open class EmulatorActivity : AppCompatActivity() {
             RadialAction.SWAP_SCREENS -> binding.viewLayoutControls.swapScreens()
             RadialAction.LOAD_STATE -> frontendInputHandler.onKeyPress(Input.QUICK_LOAD)
             RadialAction.TOGGLE_PAD -> binding.viewLayoutControls.toggleSoftInputVisibility()
-            RadialAction.MUTE_AUDIO -> viewModel.onPauseMenuOptionSelected(me.magnum.melonds.ui.emulator.rom.RomPauseMenuOption.TOGGLE_FPS)
-            RadialAction.MIC_BLOW -> frontendInputHandler.onKeyPress(Input.MICROPHONE)
+            RadialAction.MUTE_AUDIO -> {
+                isMutedState.value = !isMutedState.value
+            }
+            RadialAction.MIC_BLOW -> {
+                isMicActiveState.value = !isMicActiveState.value
+                frontendInputHandler.onKeyPress(Input.MICROPHONE)
+            }
             RadialAction.TOGGLE_FPS -> viewModel.onPauseMenuOptionSelected(me.magnum.melonds.ui.emulator.rom.RomPauseMenuOption.TOGGLE_FPS)
             RadialAction.ONLINE_ROOM -> viewModel.onPauseMenuOptionSelected(me.magnum.melonds.ui.emulator.rom.RomPauseMenuOption.MULTIPLAYER_DIAGNOSTICS)
         }
