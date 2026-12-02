@@ -1835,20 +1835,21 @@ open class EmulatorActivity : AppCompatActivity() {
     private var showRadialMenuState = mutableStateOf(false)
     private var isMutedState = mutableStateOf(false)
     private var isMicActiveState = mutableStateOf(false)
+    private var isFpsVisibleState = mutableStateOf(false)
 
     private fun setupRadialMenu() {
         binding.composeRadialMenu.isGone = true
         binding.composeRadialMenu.setViewCompositionStrategy(
             androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
         )
+        isFpsVisibleState.value = (viewModel.getFpsCounterPosition() != FpsCounterPosition.HIDDEN)
         binding.composeRadialMenu.setContent {
             MelonTheme {
-                val isFpsVisible = viewModel.getFpsCounterPosition() != FpsCounterPosition.HIDDEN
                 RadialMenuOverlay(
                     isOpen = showRadialMenuState.value,
                     isMuted = isMutedState.value,
                     isMicActive = isMicActiveState.value,
-                    isFpsVisible = isFpsVisible,
+                    isFpsVisible = isFpsVisibleState.value,
                     onAction = { action ->
                         handleRadialAction(action)
                     },
@@ -1915,6 +1916,7 @@ open class EmulatorActivity : AppCompatActivity() {
             RadialAction.TOGGLE_FPS -> {
                 viewModel.toggleFpsCounterPosition()
                 setupFpsCounter()
+                isFpsVisibleState.value = (viewModel.getFpsCounterPosition() != FpsCounterPosition.HIDDEN)
             }
             RadialAction.ONLINE_ROOM -> openMultiplayerRoom()
         }
@@ -1938,7 +1940,9 @@ open class EmulatorActivity : AppCompatActivity() {
     }
 
     private fun cycleLayoutPreset() {
-        viewModel.cycleLayout()
+        val currentPreset = viewModel.dualScreenPreset.value
+        val nextPreset = if (currentPreset == DualScreenPreset.OFF) DualScreenPreset.INTERNAL_TOP_EXTERNAL_BOTTOM else DualScreenPreset.OFF
+        viewModel.setDualScreenPreset(nextPreset)
     }
 
     private fun setupSustainedPerformanceMode() {
@@ -2118,9 +2122,36 @@ open class EmulatorActivity : AppCompatActivity() {
         val bottomView = binding.viewLayoutControls.getLayoutComponentView(bottomScreen)
         val hybridView = binding.viewLayoutControls.getLayoutComponentView(LayoutComponent.HYBRID_SCREEN)
         val (hybridTopRect, hybridBottomRect) = hybridView?.let { splitHybridScreenRect(it.getRect()) } ?: (null to null)
+
+        var topRect = topView?.getRect()
+        var bottomRect = bottomView?.getRect()
+
+        val preset = viewModel.dualScreenPreset.value
+        if (preset != DualScreenPreset.OFF) {
+            val containerWidth = binding.viewLayoutControls.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+            val containerHeight = binding.viewLayoutControls.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
+            val isLandscape = containerWidth >= containerHeight
+
+            if (isLandscape) {
+                val gap = 12
+                val halfW = (containerWidth - gap) / 2
+                val screenH = (halfW * 3 / 4).coerceAtMost(containerHeight)
+                val topY = (containerHeight - screenH) / 2
+                topRect = Rect(0, topY, halfW, screenH)
+                bottomRect = Rect(halfW + gap, topY, halfW, screenH)
+            } else {
+                val topHalfHeight = (containerHeight * 0.52f).toInt()
+                val screenH = topHalfHeight / 2
+                val screenW = (screenH * 4 / 3).coerceAtMost(containerWidth)
+                val leftX = (containerWidth - screenW) / 2
+                topRect = Rect(leftX, 0, screenW, screenH)
+                bottomRect = Rect(leftX, screenH, screenW, screenH)
+            }
+        }
+
         return ScreenPresentationAreas(
-            topScreenRect = topView?.getRect(),
-            bottomScreenRect = bottomView?.getRect(),
+            topScreenRect = topRect,
+            bottomScreenRect = bottomRect,
             topAlpha = topView?.baseAlpha ?: 1f,
             bottomAlpha = bottomView?.baseAlpha ?: 1f,
             topOnTop = topView?.onTop ?: false,
