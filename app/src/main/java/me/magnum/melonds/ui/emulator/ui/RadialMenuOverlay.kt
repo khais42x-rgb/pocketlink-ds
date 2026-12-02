@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
@@ -75,14 +78,17 @@ private fun RadialMenuContent(
             .fillMaxSize()
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
-                    val center = Offset(size.width / 2f, size.height / 2f)
                     val minDim = minOf(size.width, size.height)
-                    val wheelDiameter = (minDim * 0.56f).coerceIn(220f * density, 280f * density)
+                    val wheelDiameter = (minDim * 0.54f).coerceIn(210f * density, 270f * density)
                     val wheelRadius = wheelDiameter / 2f
                     val innerRadius = wheelRadius * 0.34f
-                    val satRadius = 23f * density
+                    val satRadius = 22f * density
                     val satDist = wheelRadius * 1.12f
                     val diag = 0.7071f * satDist
+
+                    val centerX = size.width / 2f
+                    val centerY = (size.height * 0.58f).coerceIn(wheelRadius + satDist + 30f * density, size.height - satDist - satRadius - 40f * density)
+                    val center = Offset(centerX, centerY)
 
                     val dx = offset.x - center.x
                     val dy = offset.y - center.y
@@ -142,20 +148,23 @@ private fun RadialMenuContent(
             }
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val center = Offset(size.width / 2f, size.height / 2f)
             val minDim = minOf(size.width, size.height)
-            val wheelDiameter = (minDim * 0.56f).coerceIn(220f * density, 280f * density)
+            val wheelDiameter = (minDim * 0.54f).coerceIn(210f * density, 270f * density)
             val wheelRadius = wheelDiameter / 2f
             val innerRadius = wheelRadius * 0.34f
-            val satRadius = 23f * density
+            val satRadius = 22f * density
             val satDist = wheelRadius * 1.12f
             val diag = 0.7071f * satDist
+
+            val centerX = size.width / 2f
+            val centerY = (size.height * 0.58f).coerceIn(wheelRadius + satDist + 30f * density, size.height - satDist - satRadius - 40f * density)
+            val center = Offset(centerX, centerY)
 
             drawRect(color = Color(0xD008070A))
 
             val pieColor = Color(0xFFC8C8CE)
             val dividerColor = Color(0xFF18181B)
-            val labelColor = Color(0xFF18181B)
+            val iconColor = Color(0xFF18181B)
 
             for (i in 0 until 8) {
                 val startAngle = -112.5f + i * 45f
@@ -191,50 +200,228 @@ private fun RadialMenuContent(
             drawCircle(color = Color(0xFF9A9AA0), radius = innerRadius, center = center)
             drawCircle(color = dividerColor, radius = innerRadius, center = center, style = Stroke(width = 3f))
 
-            val ffIcon = textMeasurer.measure("▶▶", style = TextStyle(color = labelColor, fontSize = 14.sp, fontWeight = FontWeight.Bold))
-            val ffLabel = textMeasurer.measure("FFWD", style = TextStyle(color = labelColor, fontSize = 10.sp, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold))
-            drawText(ffIcon, topLeft = Offset(center.x - ffIcon.size.width / 2f, center.y - 12f * density))
-            drawText(ffLabel, topLeft = Offset(center.x - ffLabel.size.width / 2f, center.y + 2f * density))
+            drawFastForwardIcon(center, 18f * density, iconColor)
+            val ffLabel = textMeasurer.measure("FFWD", style = TextStyle(color = iconColor, fontSize = 9.sp, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold))
+            drawText(ffLabel, topLeft = Offset(center.x - ffLabel.size.width / 2f, center.y + 4f * density))
 
-            val sliceLabels = listOf(
-                "LID", "TOUCH", "SAVE", "LAYOUT",
-                "MENU", "SWAP", "LOAD", "PAD"
-            )
-            val sliceIcons = listOf(
-                "🗁", "🖲", "💾", "🗔",
-                "☰", "⇅", "📂", "🎮"
-            )
-
+            val sliceLabels = listOf("LID", "TOUCH", "SAVE", "LAYOUT", "MENU", "SWAP", "LOAD", "PAD")
             for (i in 0 until 8) {
                 val midAngleRad = Math.toRadians((-90.0 + i * 45.0))
                 val labelRadius = (innerRadius + wheelRadius) / 2f
                 val lx = center.x + (labelRadius * cos(midAngleRad)).toFloat()
                 val ly = center.y + (labelRadius * sin(midAngleRad)).toFloat()
+                val sliceCenter = Offset(lx, ly)
 
-                val iconResult = textMeasurer.measure(sliceIcons[i], style = TextStyle(color = labelColor, fontSize = 13.sp, fontWeight = FontWeight.Bold))
-                val labelResult = textMeasurer.measure(sliceLabels[i], style = TextStyle(color = labelColor, fontSize = 9.sp, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold))
+                when (i) {
+                    0 -> drawLidIcon(sliceCenter, 16f * density, iconColor)
+                    1 -> drawTouchIcon(sliceCenter, 16f * density, iconColor)
+                    2 -> drawSaveIcon(sliceCenter, 16f * density, iconColor)
+                    3 -> drawLayoutIcon(sliceCenter, 16f * density, iconColor)
+                    4 -> drawMenuIcon(sliceCenter, 16f * density, iconColor)
+                    5 -> drawSwapIcon(sliceCenter, 16f * density, iconColor)
+                    6 -> drawLoadIcon(sliceCenter, 16f * density, iconColor)
+                    7 -> drawPadIcon(sliceCenter, 16f * density, iconColor)
+                }
 
-                drawText(iconResult, topLeft = Offset(lx - iconResult.size.width / 2f, ly - 10f * density))
-                drawText(labelResult, topLeft = Offset(lx - labelResult.size.width / 2f, ly + 2f * density))
+                val labelResult = textMeasurer.measure(sliceLabels[i], style = TextStyle(color = iconColor, fontSize = 9.sp, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold))
+                drawText(labelResult, topLeft = Offset(lx - labelResult.size.width / 2f, ly + 4f * density))
             }
 
             val satBadges = listOf(
-                Triple("MUTE", Offset(center.x - diag, center.y - diag), "🔇"),
-                Triple("MIC", Offset(center.x + diag, center.y - diag), "🎙"),
-                Triple("FPS", Offset(center.x - diag, center.y + diag), "⚡"),
-                Triple("ROOM", Offset(center.x + diag, center.y + diag), "📡")
+                Triple("MUTE", Offset(center.x - diag, center.y - diag), 0),
+                Triple("MIC", Offset(center.x + diag, center.y - diag), 1),
+                Triple("FPS", Offset(center.x - diag, center.y + diag), 2),
+                Triple("ROOM", Offset(center.x + diag, center.y + diag), 3)
             )
 
-            for ((label, satCenter, icon) in satBadges) {
+            for ((label, satCenter, type) in satBadges) {
                 drawCircle(color = Color(0xFFC8C8CE), radius = satRadius, center = satCenter)
                 drawCircle(color = dividerColor, radius = satRadius, center = satCenter, style = Stroke(width = 3f))
 
-                val satIconRes = textMeasurer.measure(icon, style = TextStyle(color = labelColor, fontSize = 11.sp, fontWeight = FontWeight.Bold))
-                val satLabelRes = textMeasurer.measure(label, style = TextStyle(color = labelColor, fontSize = 8.sp, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold))
+                when (type) {
+                    0 -> drawMuteIcon(satCenter, 14f * density, iconColor)
+                    1 -> drawMicIcon(satCenter, 14f * density, iconColor)
+                    2 -> drawFpsIcon(satCenter, 14f * density, iconColor)
+                    3 -> drawRoomIcon(satCenter, 14f * density, iconColor)
+                }
 
-                drawText(satIconRes, topLeft = Offset(satCenter.x - satIconRes.size.width / 2f, satCenter.y - 8f * density))
-                drawText(satLabelRes, topLeft = Offset(satCenter.x - satLabelRes.size.width / 2f, satCenter.y + 2f * density))
+                val satLabelRes = textMeasurer.measure(label, style = TextStyle(color = iconColor, fontSize = 8.sp, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold))
+                drawText(satLabelRes, topLeft = Offset(satCenter.x - satLabelRes.size.width / 2f, satCenter.y + 3f * density))
             }
         }
     }
+}
+
+private fun DrawScope.drawFastForwardIcon(center: Offset, sizePx: Float, color: Color) {
+    val h = sizePx * 0.6f
+    val path1 = Path().apply {
+        moveTo(center.x - h, center.y - h / 2f - 4f)
+        lineTo(center.x - 1f, center.y - 4f)
+        lineTo(center.x - h, center.y + h / 2f - 4f)
+        close()
+    }
+    val path2 = Path().apply {
+        moveTo(center.x, center.y - h / 2f - 4f)
+        lineTo(center.x + h - 1f, center.y - 4f)
+        lineTo(center.x, center.y + h / 2f - 4f)
+        close()
+    }
+    drawPath(path1, color)
+    drawPath(path2, color)
+}
+
+private fun DrawScope.drawLidIcon(center: Offset, sizePx: Float, color: Color) {
+    val w = sizePx * 0.7f
+    val h = sizePx * 0.32f
+    val cy = center.y - 3f
+    drawRoundRect(color, topLeft = Offset(center.x - w / 2f, cy - h - 1f), size = Size(w, h), cornerRadius = CornerRadius(2f, 2f), style = Stroke(width = 2f))
+    drawRoundRect(color, topLeft = Offset(center.x - w / 2f, cy + 1f), size = Size(w, h), cornerRadius = CornerRadius(2f, 2f), style = Stroke(width = 2f))
+    drawLine(color, start = Offset(center.x - w / 2f, cy), end = Offset(center.x + w / 2f, cy), strokeWidth = 2f)
+}
+
+private fun DrawScope.drawTouchIcon(center: Offset, sizePx: Float, color: Color) {
+    val cy = center.y - 3f
+    val r = sizePx * 0.3f
+    drawCircle(color, radius = r, center = Offset(center.x, cy), style = Stroke(width = 2f))
+    drawCircle(color, radius = 2f, center = Offset(center.x, cy))
+    drawLine(color, start = Offset(center.x + 3f, cy + 3f), end = Offset(center.x + r + 3f, cy + r + 3f), strokeWidth = 2.5f)
+}
+
+private fun DrawScope.drawSaveIcon(center: Offset, sizePx: Float, color: Color) {
+    val cy = center.y - 3f
+    val w = sizePx * 0.65f
+    val h = sizePx * 0.65f
+    drawRoundRect(color, topLeft = Offset(center.x - w / 2f, cy - h / 2f), size = Size(w, h), cornerRadius = CornerRadius(2f, 2f), style = Stroke(width = 2f))
+    drawRect(color, topLeft = Offset(center.x - w / 4f, cy - h / 2f), size = Size(w / 2f, h * 0.35f))
+    val arrow = Path().apply {
+        moveTo(center.x - 2f, cy)
+        lineTo(center.x + 2f, cy)
+        lineTo(center.x + 2f, cy + 3f)
+        lineTo(center.x + 4f, cy + 3f)
+        lineTo(center.x, cy + 7f)
+        lineTo(center.x - 4f, cy + 3f)
+        lineTo(center.x - 2f, cy + 3f)
+        close()
+    }
+    drawPath(arrow, color)
+}
+
+private fun DrawScope.drawLayoutIcon(center: Offset, sizePx: Float, color: Color) {
+    val cy = center.y - 3f
+    val w = sizePx * 0.32f
+    val h = sizePx * 0.55f
+    drawRoundRect(color, topLeft = Offset(center.x - w - 2f, cy - h / 2f), size = Size(w, h), cornerRadius = CornerRadius(2f, 2f), style = Stroke(width = 2f))
+    drawRoundRect(color, topLeft = Offset(center.x + 2f, cy - h / 2f), size = Size(w, h), cornerRadius = CornerRadius(2f, 2f), style = Stroke(width = 2f))
+}
+
+private fun DrawScope.drawMenuIcon(center: Offset, sizePx: Float, color: Color) {
+    val cy = center.y - 3f
+    val w = sizePx * 0.6f
+    drawLine(color, start = Offset(center.x - w / 2f, cy - 4f), end = Offset(center.x + w / 2f, cy - 4f), strokeWidth = 2.5f)
+    drawLine(color, start = Offset(center.x - w / 2f, cy), end = Offset(center.x + w / 2f, cy), strokeWidth = 2.5f)
+    drawLine(color, start = Offset(center.x - w / 2f, cy + 4f), end = Offset(center.x + w / 2f, cy + 4f), strokeWidth = 2.5f)
+}
+
+private fun DrawScope.drawSwapIcon(center: Offset, sizePx: Float, color: Color) {
+    val cy = center.y - 3f
+    val path1 = Path().apply {
+        moveTo(center.x - 4f, cy - 5f)
+        lineTo(center.x - 4f, cy + 5f)
+        lineTo(center.x - 7f, cy + 2f)
+    }
+    val path2 = Path().apply {
+        moveTo(center.x + 4f, cy + 5f)
+        lineTo(center.x + 4f, cy - 5f)
+        lineTo(center.x + 7f, cy - 2f)
+    }
+    drawPath(path1, color, style = Stroke(width = 2f))
+    drawPath(path2, color, style = Stroke(width = 2f))
+}
+
+private fun DrawScope.drawLoadIcon(center: Offset, sizePx: Float, color: Color) {
+    val cy = center.y - 3f
+    val w = sizePx * 0.65f
+    val h = sizePx * 0.65f
+    drawRoundRect(color, topLeft = Offset(center.x - w / 2f, cy - h / 2f), size = Size(w, h), cornerRadius = CornerRadius(2f, 2f), style = Stroke(width = 2f))
+    val arrow = Path().apply {
+        moveTo(center.x - 2f, cy + 3f)
+        lineTo(center.x + 2f, cy + 3f)
+        lineTo(center.x + 2f, cy)
+        lineTo(center.x + 4f, cy)
+        lineTo(center.x, cy - 4f)
+        lineTo(center.x - 4f, cy)
+        lineTo(center.x - 2f, cy)
+        close()
+    }
+    drawPath(arrow, color)
+}
+
+private fun DrawScope.drawPadIcon(center: Offset, sizePx: Float, color: Color) {
+    val cy = center.y - 3f
+    val s = sizePx * 0.22f
+    val path = Path().apply {
+        moveTo(center.x - s / 2f, cy - s * 1.5f)
+        lineTo(center.x + s / 2f, cy - s * 1.5f)
+        lineTo(center.x + s / 2f, cy - s / 2f)
+        lineTo(center.x + s * 1.5f, cy - s / 2f)
+        lineTo(center.x + s * 1.5f, cy + s / 2f)
+        lineTo(center.x + s / 2f, cy + s / 2f)
+        lineTo(center.x + s / 2f, cy + s * 1.5f)
+        lineTo(center.x - s / 2f, cy + s * 1.5f)
+        lineTo(center.x - s / 2f, cy + s / 2f)
+        lineTo(center.x - s * 1.5f, cy + s / 2f)
+        lineTo(center.x - s * 1.5f, cy - s / 2f)
+        lineTo(center.x - s / 2f, cy - s / 2f)
+        close()
+    }
+    drawPath(path, color)
+}
+
+private fun DrawScope.drawMuteIcon(center: Offset, sizePx: Float, color: Color) {
+    val cy = center.y - 3f
+    val w = sizePx * 0.4f
+    val path = Path().apply {
+        moveTo(center.x - w, cy - w / 2f)
+        lineTo(center.x - w / 2f, cy - w / 2f)
+        lineTo(center.x + 2f, cy - w)
+        lineTo(center.x + 2f, cy + w)
+        lineTo(center.x - w / 2f, cy + w / 2f)
+        lineTo(center.x - w, cy + w / 2f)
+        close()
+    }
+    drawPath(path, color)
+    drawLine(Color(0xFFC62828), start = Offset(center.x + 4f, cy - w / 2f), end = Offset(center.x + w + 2f, cy + w / 2f), strokeWidth = 2.5f)
+}
+
+private fun DrawScope.drawMicIcon(center: Offset, sizePx: Float, color: Color) {
+    val cy = center.y - 3f
+    val w = sizePx * 0.25f
+    val h = sizePx * 0.45f
+    drawRoundRect(color, topLeft = Offset(center.x - w / 2f, cy - h / 2f - 2f), size = Size(w, h), cornerRadius = CornerRadius(w / 2f, w / 2f), style = Stroke(width = 2f))
+    drawLine(color, start = Offset(center.x, cy + h / 2f - 2f), end = Offset(center.x, cy + h / 2f + 3f), strokeWidth = 2f)
+    drawLine(color, start = Offset(center.x - w, cy + h / 2f + 3f), end = Offset(center.x + w, cy + h / 2f + 3f), strokeWidth = 2f)
+}
+
+private fun DrawScope.drawFpsIcon(center: Offset, sizePx: Float, color: Color) {
+    val cy = center.y - 3f
+    val path = Path().apply {
+        moveTo(center.x + 1f, cy - 6f)
+        lineTo(center.x - 5f, cy)
+        lineTo(center.x - 1f, cy)
+        lineTo(center.x - 2f, cy + 6f)
+        lineTo(center.x + 4f, cy - 1f)
+        lineTo(center.x, cy - 1f)
+        close()
+    }
+    drawPath(path, color)
+}
+
+private fun DrawScope.drawRoomIcon(center: Offset, sizePx: Float, color: Color) {
+    val cy = center.y - 3f
+    drawCircle(color, radius = 2.5f, center = Offset(center.x, cy + 3f))
+    drawLine(color, start = Offset(center.x, cy + 3f), end = Offset(center.x, cy + 6f), strokeWidth = 2f)
+    val arc1 = Rect(center.x - 6f, cy - 3f, center.x + 6f, cy + 9f)
+    drawArc(color, startAngle = -135f, sweepAngle = 90f, useCenter = false, topLeft = arc1.topLeft, size = arc1.size, style = Stroke(width = 2f))
+    val arc2 = Rect(center.x - 10f, cy - 7f, center.x + 10f, cy + 13f)
+    drawArc(color, startAngle = -135f, sweepAngle = 90f, useCenter = false, topLeft = arc2.topLeft, size = arc2.size, style = Stroke(width = 2f))
 }
