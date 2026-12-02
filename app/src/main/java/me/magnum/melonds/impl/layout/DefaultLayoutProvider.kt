@@ -182,13 +182,18 @@ class DefaultLayoutProvider(
 
         val pauseX = (width - pauseWidth) / 2
         val pauseY = height - pauseHeight
-        val rawSelectX = pauseX - clearanceGap - selectStartWidth
+
+        val bottomRowY = if (isPortrait) {
+            height - safeBottom - pauseHeight - selectStartHeight - screenUnitsConverter.dpToPixels(4f).toInt()
+        } else {
+            height - safeBottom - edgeMarginY - selectStartHeight
+        }
+
+        val rawSelectX = if (isPortrait) width / 2 - selectStartWidth - screenUnitsConverter.dpToPixels(8f).toInt() else pauseX - clearanceGap - selectStartWidth
         val selectX = if (isPortrait) rawSelectX.coerceAtLeast(dpadRight + screenUnitsConverter.dpToPixels(6f).toInt()) else rawSelectX
 
-        val rawStartX = pauseX + pauseWidth + clearanceGap
+        val rawStartX = if (isPortrait) width / 2 + screenUnitsConverter.dpToPixels(8f).toInt() else pauseX + pauseWidth + clearanceGap
         val startX = if (isPortrait) rawStartX.coerceAtMost(faceButtonsLeft - selectStartWidth - screenUnitsConverter.dpToPixels(6f).toInt()) else rawStartX
-
-        val bottomRowY = height - safeBottom - edgeMarginY - selectStartHeight
 
         return ScreenLayout(
             listOf(

@@ -98,19 +98,31 @@ class UILayoutProvider(private val defaultLayoutProvider: DefaultLayoutProvider)
             val pauseComp = filtered.firstOrNull { it.component == LayoutComponent.BUTTON_PAUSE }
 
             if (selectComp != null && startComp != null && pauseComp != null) {
-                val selectWidth = selectComp.rect.width.coerceAtLeast(160)
-                val selectHeight = selectComp.rect.height.coerceAtLeast(60)
-                val startWidth = startComp.rect.width.coerceAtLeast(160)
-                val startHeight = startComp.rect.height.coerceAtLeast(60)
+                val dpadComp = filtered.firstOrNull { it.component == LayoutComponent.DPAD }
+                val buttonsComp = filtered.firstOrNull { it.component == LayoutComponent.BUTTONS }
+
+                val dpadRight = if (dpadComp != null) dpadComp.rect.x + dpadComp.rect.width else 0
+                val faceLeft = if (buttonsComp != null) buttonsComp.rect.x else 10000
+
+                val selectWidth = 130
+                val selectHeight = 52
+                val startWidth = selectWidth
+                val startHeight = selectHeight
                 val pauseWidth = pauseComp.rect.width.coerceAtLeast(100)
                 val pauseHeight = pauseComp.rect.height.coerceAtLeast(55)
 
                 val bottomY = selectComp.rect.y
                 val centerX = (selectComp.rect.x + startComp.rect.x + startComp.rect.width) / 2
-                val gap = 56 // 28dp clear gap in pixels
+
+                val rawSelectX = centerX - selectWidth - 16
+                val selectX = if (dpadRight > 0) rawSelectX.coerceAtLeast(dpadRight + 12) else rawSelectX
+
+                val rawStartX = centerX + 16
+                val startX = if (faceLeft < 10000) rawStartX.coerceAtMost(faceLeft - startWidth - 12) else rawStartX
+
                 val newPauseRect = Rect(centerX - pauseWidth / 2, bottomY + selectHeight - pauseHeight, pauseWidth, pauseHeight)
-                val newSelectRect = Rect(centerX - pauseWidth / 2 - gap - selectWidth, bottomY, selectWidth, selectHeight)
-                val newStartRect = Rect(centerX + pauseWidth / 2 + gap, bottomY, startWidth, startHeight)
+                val newSelectRect = Rect(selectX, bottomY - pauseHeight - 8, selectWidth, selectHeight)
+                val newStartRect = Rect(startX, bottomY - pauseHeight - 8, startWidth, startHeight)
 
                 val updated = filtered.map {
                     when (it.component) {
