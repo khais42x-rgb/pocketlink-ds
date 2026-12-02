@@ -1868,7 +1868,7 @@ open class EmulatorActivity : AppCompatActivity() {
     private fun handleRadialAction(action: RadialAction) {
         when (action) {
             RadialAction.FAST_FORWARD -> frontendInputHandler.onKeyPress(Input.FAST_FORWARD)
-            RadialAction.LID -> frontendInputHandler.onKeyPress(Input.HINGE)
+            RadialAction.LID -> toggleLid()
             RadialAction.TOUCH_TOGGLE -> binding.viewLayoutControls.toggleSoftInputVisibility()
             RadialAction.SAVE_STATE -> frontendInputHandler.onKeyPress(Input.QUICK_SAVE)
             RadialAction.LAYOUT_CYCLE -> cycleLayoutPreset()
@@ -1880,6 +1880,18 @@ open class EmulatorActivity : AppCompatActivity() {
             RadialAction.MIC_BLOW -> frontendInputHandler.onKeyPress(Input.MICROPHONE)
             RadialAction.TOGGLE_FPS -> viewModel.onPauseMenuOptionSelected(me.magnum.melonds.ui.emulator.rom.RomPauseMenuOption.TOGGLE_FPS)
             RadialAction.ONLINE_ROOM -> viewModel.onPauseMenuOptionSelected(me.magnum.melonds.ui.emulator.rom.RomPauseMenuOption.MULTIPLAYER_DIAGNOSTICS)
+        }
+    }
+
+    private var isLidClosed = false
+
+    private fun toggleLid() {
+        if (isLidClosed) {
+            MelonEmulator.onInputUp(Input.HINGE)
+            isLidClosed = false
+        } else {
+            MelonEmulator.onInputDown(Input.HINGE)
+            isLidClosed = true
         }
     }
 

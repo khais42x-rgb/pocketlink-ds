@@ -217,11 +217,10 @@ class RuntimeLayoutView(context: Context, attrs: AttributeSet? = null) : LayoutV
         }
 
         if (!isSoftInputVisible) {
-            // Hide everything except the soft input toggle button if it was not already hidden by the soft input behaviour logic
-            hiddenComponents = if (hiddenComponents.contains(LayoutComponent.BUTTON_TOGGLE_SOFT_INPUT)) {
-                LayoutComponent.entries.toList()
-            } else {
-                LayoutComponent.entries.toList().filter { it != LayoutComponent.BUTTON_TOGGLE_SOFT_INPUT}
+            // Hide everything except the soft input toggle button and pause ▲ trigger button
+            hiddenComponents = LayoutComponent.entries.toList().filter { 
+                it != LayoutComponent.BUTTON_TOGGLE_SOFT_INPUT &&
+                it != LayoutComponent.BUTTON_PAUSE
             }
         }
 
