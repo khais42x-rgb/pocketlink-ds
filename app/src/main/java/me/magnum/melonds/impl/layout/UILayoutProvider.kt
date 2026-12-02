@@ -98,14 +98,27 @@ class UILayoutProvider(private val defaultLayoutProvider: DefaultLayoutProvider)
             val pauseComp = filtered.firstOrNull { it.component == LayoutComponent.BUTTON_PAUSE }
 
             if (selectComp != null && startComp != null && pauseComp != null) {
-                val selectRect = selectComp.rect
-                val startRect = startComp.rect
-                val pauseWidth = pauseComp.rect.width
-                val pauseHeight = pauseComp.rect.height
-                val centerX = (selectRect.x + startRect.x + startRect.width) / 2
-                val newPauseRect = Rect(centerX - pauseWidth / 2, selectRect.y, pauseWidth, pauseHeight)
+                val selectWidth = selectComp.rect.width.coerceAtLeast(160)
+                val selectHeight = selectComp.rect.height.coerceAtLeast(60)
+                val startWidth = startComp.rect.width.coerceAtLeast(160)
+                val startHeight = startComp.rect.height.coerceAtLeast(60)
+                val pauseWidth = pauseComp.rect.width.coerceAtLeast(100)
+                val pauseHeight = pauseComp.rect.height.coerceAtLeast(55)
+
+                val bottomY = selectComp.rect.y
+                val centerX = (selectComp.rect.x + startComp.rect.x + startComp.rect.width) / 2
+                val gap = 56 // 28dp clear gap in pixels
+                val newPauseRect = Rect(centerX - pauseWidth / 2, bottomY + selectHeight - pauseHeight, pauseWidth, pauseHeight)
+                val newSelectRect = Rect(centerX - pauseWidth / 2 - gap - selectWidth, bottomY, selectWidth, selectHeight)
+                val newStartRect = Rect(centerX + pauseWidth / 2 + gap, bottomY, startWidth, startHeight)
+
                 val updated = filtered.map {
-                    if (it.component == LayoutComponent.BUTTON_PAUSE) it.copy(rect = newPauseRect) else it
+                    when (it.component) {
+                        LayoutComponent.BUTTON_PAUSE -> it.copy(rect = newPauseRect)
+                        LayoutComponent.BUTTON_SELECT -> it.copy(rect = newSelectRect)
+                        LayoutComponent.BUTTON_START -> it.copy(rect = newStartRect)
+                        else -> it
+                    }
                 }
                 return screenLayout.copy(components = updated)
             }
