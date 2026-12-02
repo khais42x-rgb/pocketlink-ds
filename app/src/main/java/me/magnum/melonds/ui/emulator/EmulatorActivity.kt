@@ -311,7 +311,7 @@ open class EmulatorActivity : AppCompatActivity() {
         }
 
         override fun onPausePressed() {
-            viewModel.pauseEmulator(true)
+            openRadialMenu()
         }
 
         override fun onFastForwardPressed() {
@@ -1859,6 +1859,7 @@ open class EmulatorActivity : AppCompatActivity() {
     private fun openRadialMenu() {
         showRadialMenuState.value = true
         binding.composeRadialMenu.isVisible = true
+        binding.composeRadialMenu.bringToFront()
     }
 
     private fun handleRadialAction(action: RadialAction) {
