@@ -289,25 +289,31 @@ class RuntimeLayoutView(context: Context, attrs: AttributeSet? = null) : LayoutV
         val faceLeft = if (buttonsView != null) buttonsView.left else width
 
         if (isPortrait) {
-            val portraitBtnWidth = (56f * density).toInt()
-            val portraitBtnHeight = (22f * density).toInt()
-            val gap = (16f * density).toInt()
+            val centerX = width / 2f
+            val gap = 16f * density
+            val pillWidth = 58f * density
+            val pillHeight = 24f * density
+            val rowY = (height - pauseView.height - pillHeight - (6f * density)).coerceAtLeast(0f)
 
-            val centerX = width / 2
-            val portraitY = (pauseView.top - portraitBtnHeight - (2f * density).toInt()).coerceAtLeast(0)
-
-            val selectLeft = centerX - gap / 2 - portraitBtnWidth
-            val startLeft = centerX + gap / 2
+            val selectLeft = centerX - gap / 2f - pillWidth
+            val startLeft = centerX + gap / 2f
 
             if (selectView != null) {
-                val clampedSelectLeft = selectLeft.coerceAtLeast(dpadRight + (4f * density).toInt())
-                selectView.layout(clampedSelectLeft, portraitY, clampedSelectLeft + portraitBtnWidth, portraitY + portraitBtnHeight)
+                selectView.translationX = 0f
+                selectView.translationY = 0f
+                selectView.layout(selectLeft.toInt(), rowY.toInt(), (selectLeft + pillWidth).toInt(), (rowY + pillHeight).toInt())
             }
 
             if (startView != null) {
-                val clampedStartLeft = startLeft.coerceAtMost(faceLeft - portraitBtnWidth - (4f * density).toInt())
-                startView.layout(clampedStartLeft, portraitY, clampedStartLeft + portraitBtnWidth, portraitY + portraitBtnHeight)
+                startView.translationX = 0f
+                startView.translationY = 0f
+                startView.layout(startLeft.toInt(), rowY.toInt(), (startLeft + pillWidth).toInt(), (rowY + pillHeight).toInt())
             }
+
+            pauseView.translationX = 0f
+            pauseView.translationY = 0f
+            val pauseX = (width - pauseView.width) / 2f
+            pauseView.layout(pauseX.toInt(), (height - pauseView.height), (pauseX + pauseView.width).toInt(), height)
         } else {
             val gap = (28f * density).toInt()
             val pauseX = (width - pauseView.width) / 2

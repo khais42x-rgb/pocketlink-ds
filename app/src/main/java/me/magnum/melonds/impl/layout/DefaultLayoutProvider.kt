@@ -128,11 +128,11 @@ class DefaultLayoutProvider(
         val lrHeight = (lrWidth * 0.38f).toInt()
         val lrButtonsSize = lrHeight
         val isPortrait = width < height
-        val selectStartWidth = screenUnitsConverter.dpToPixels(if (isPortrait) 56f else 80f).toInt()
+        val selectStartWidth = screenUnitsConverter.dpToPixels(if (isPortrait) 58f else 80f).toInt()
         val selectStartHeight = screenUnitsConverter.dpToPixels(if (isPortrait) 24f else 30f).toInt()
         val pauseWidth = screenUnitsConverter.dpToPixels(52f).toInt()
         val pauseHeight = screenUnitsConverter.dpToPixels(28f).toInt()
-        val clearanceGap = screenUnitsConverter.dpToPixels(if (isPortrait) 10f else 28f).toInt()
+        val clearanceGap = screenUnitsConverter.dpToPixels(if (isPortrait) 16f else 28f).toInt()
         val smallButtonsSize = selectStartHeight
         val spacing4dp = screenUnitsConverter.dpToPixels(4f).toInt()
 
@@ -233,11 +233,11 @@ class DefaultLayoutProvider(
         val lrHeight = (lrWidth * 0.38f).toInt()
         val lrButtonsSize = lrHeight
         val isPortrait = width < height
-        val selectStartWidth = screenUnitsConverter.dpToPixels(if (isPortrait) 56f else 80f).toInt()
+        val selectStartWidth = screenUnitsConverter.dpToPixels(if (isPortrait) 58f else 80f).toInt()
         val selectStartHeight = screenUnitsConverter.dpToPixels(if (isPortrait) 24f else 30f).toInt()
         val pauseWidth = screenUnitsConverter.dpToPixels(52f).toInt()
         val pauseHeight = screenUnitsConverter.dpToPixels(28f).toInt()
-        val clearanceGap = screenUnitsConverter.dpToPixels(if (isPortrait) 10f else 28f).toInt()
+        val clearanceGap = screenUnitsConverter.dpToPixels(if (isPortrait) 16f else 28f).toInt()
         val smallButtonsSize = selectStartHeight
         val spacing4dp = screenUnitsConverter.dpToPixels(4f).toInt()
 
@@ -326,11 +326,11 @@ class DefaultLayoutProvider(
         val lrHeight = (lrWidth * 0.38f).toInt()
         val lrButtonsSize = lrHeight
         val isPortrait = width < height
-        val selectStartWidth = screenUnitsConverter.dpToPixels(if (isPortrait) 56f else 80f).toInt()
+        val selectStartWidth = screenUnitsConverter.dpToPixels(if (isPortrait) 58f else 80f).toInt()
         val selectStartHeight = screenUnitsConverter.dpToPixels(if (isPortrait) 24f else 30f).toInt()
         val pauseWidth = screenUnitsConverter.dpToPixels(52f).toInt()
         val pauseHeight = screenUnitsConverter.dpToPixels(28f).toInt()
-        val clearanceGap = screenUnitsConverter.dpToPixels(if (isPortrait) 10f else 28f).toInt()
+        val clearanceGap = screenUnitsConverter.dpToPixels(if (isPortrait) 16f else 28f).toInt()
         val smallButtonsSize = selectStartHeight
         val spacing4dp = screenUnitsConverter.dpToPixels(4f).toInt()
 

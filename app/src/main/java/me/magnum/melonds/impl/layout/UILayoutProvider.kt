@@ -98,9 +98,6 @@ class UILayoutProvider(private val defaultLayoutProvider: DefaultLayoutProvider)
             val pauseComp = filtered.firstOrNull { it.component == LayoutComponent.BUTTON_PAUSE }
 
             if (selectComp != null && startComp != null && pauseComp != null) {
-                val dpadComp = filtered.firstOrNull { it.component == LayoutComponent.DPAD }
-                val buttonsComp = filtered.firstOrNull { it.component == LayoutComponent.BUTTONS }
-
                 val isPortrait = screenLayout.components?.any { it.component.isScreen() } ?: true
                 val selectWidth = if (isPortrait) 130 else 180
                 val selectHeight = if (isPortrait) 55 else 75
@@ -111,14 +108,14 @@ class UILayoutProvider(private val defaultLayoutProvider: DefaultLayoutProvider)
 
                 val screenW = screenLayout.components?.map { it.rect.x + it.rect.width }?.maxOrNull()?.coerceAtLeast(1080) ?: 1080
                 val bottomY = selectComp.rect.y
-                val gap = if (isPortrait) 24 else 56
+                val gap = if (isPortrait) 36 else 56
 
                 val selectX = screenW / 2 - gap / 2 - selectWidth
                 val startX = screenW / 2 + gap / 2
 
                 val newPauseRect = Rect(screenW / 2 - pauseWidth / 2, bottomY + selectHeight - pauseHeight, pauseWidth, pauseHeight)
-                val newSelectRect = Rect(selectX, bottomY - pauseHeight - 12, selectWidth, selectHeight)
-                val newStartRect = Rect(startX, bottomY - pauseHeight - 12, startWidth, startHeight)
+                val newSelectRect = Rect(selectX, bottomY - pauseHeight - 14, selectWidth, selectHeight)
+                val newStartRect = Rect(startX, bottomY - pauseHeight - 14, startWidth, startHeight)
 
                 val updated = filtered.map {
                     when (it.component) {
