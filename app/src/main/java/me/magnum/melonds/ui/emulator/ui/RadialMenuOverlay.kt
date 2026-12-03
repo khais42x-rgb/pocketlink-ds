@@ -119,7 +119,7 @@ private fun RadialMenuContent(
                             val wheelRadius = wheelDiameter / 2f
                             val innerRadius = wheelRadius * 0.34f
                             val satRadius = 27f * density
-                            val satDist = wheelRadius * 1.16f
+                            val satDist = wheelRadius * 1.20f
                             val diag = 0.7071f * satDist
 
                             val dx = offset.x - center.x
@@ -188,7 +188,7 @@ private fun RadialMenuContent(
                     val wheelRadius = wheelDiameter / 2f
                     val innerRadius = wheelRadius * 0.34f
                     val satRadius = 27f * density
-                    val satDist = wheelRadius * 1.16f
+                    val satDist = wheelRadius * 1.20f
                     val diag = 0.7071f * satDist
 
                     val pieColor = Color(0xFFC8C8CE)
@@ -236,7 +236,7 @@ private fun RadialMenuContent(
                     val sliceLabels = listOf("LID", "TOUCH", "SAVE", "LAYOUT", "MENU", "SWAP", "LOAD", "PAD")
                     for (i in 0 until 8) {
                         val midAngleRad = Math.toRadians((-90.0 + i * 45.0))
-                        val labelRadius = innerRadius + (wheelRadius - innerRadius) * 0.52f
+                        val labelRadius = innerRadius + (wheelRadius - innerRadius) * 0.48f
                         val lx = center.x + (labelRadius * cos(midAngleRad)).toFloat()
                         val ly = center.y + (labelRadius * sin(midAngleRad)).toFloat()
                         val sliceCenter = Offset(lx, ly)
@@ -272,14 +272,14 @@ private fun RadialMenuContent(
                         drawCircle(color = dividerColor, radius = satRadius, center = satCenter, style = Stroke(width = 3.5f))
 
                         when (type) {
-                            0 -> drawMuteIcon(satCenter, 18f * density, badgeIconColor, isMuted)
-                            1 -> drawMicIcon(satCenter, 18f * density, badgeIconColor, isMicActive)
-                            2 -> drawFpsIcon(satCenter, 18f * density, badgeIconColor, isFpsVisible)
-                            3 -> drawRoomIcon(satCenter, 18f * density, badgeIconColor)
+                            0 -> drawMuteIcon(satCenter, 20f * density, badgeIconColor, isMuted)
+                            1 -> drawMicIcon(satCenter, 20f * density, badgeIconColor, isMicActive)
+                            2 -> drawFpsIcon(satCenter, 20f * density, badgeIconColor, isFpsVisible)
+                            3 -> drawRoomIcon(satCenter, 20f * density, badgeIconColor)
                         }
 
                         val satLabelRes = textMeasurer.measure(label, style = TextStyle(color = badgeIconColor, fontSize = 9.5.sp, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold))
-                        drawText(satLabelRes, topLeft = Offset(satCenter.x - satLabelRes.size.width / 2f, satCenter.y + 4f * density))
+                        drawText(satLabelRes, topLeft = Offset(satCenter.x - satLabelRes.size.width / 2f, satCenter.y + 5f * density))
                     }
                 }
             }
@@ -350,27 +350,28 @@ private fun DrawScope.drawLayoutIcon(center: Offset, sizePx: Float, color: Color
 }
 
 private fun DrawScope.drawMenuIcon(center: Offset, sizePx: Float, color: Color) {
-    val cy = center.y - 3f
-    val w = sizePx * 0.6f
-    drawLine(color, start = Offset(center.x - w / 2f, cy - 4f), end = Offset(center.x + w / 2f, cy - 4f), strokeWidth = 2.5f)
-    drawLine(color, start = Offset(center.x - w / 2f, cy), end = Offset(center.x + w / 2f, cy), strokeWidth = 2.5f)
-    drawLine(color, start = Offset(center.x - w / 2f, cy + 4f), end = Offset(center.x + w / 2f, cy + 4f), strokeWidth = 2.5f)
+    val cy = center.y - 4f
+    val w = sizePx * 0.65f
+    drawLine(color, start = Offset(center.x - w / 2f, cy - 6f), end = Offset(center.x + w / 2f, cy - 6f), strokeWidth = 3f)
+    drawLine(color, start = Offset(center.x - w / 2f, cy), end = Offset(center.x + w / 2f, cy), strokeWidth = 3f)
+    drawLine(color, start = Offset(center.x - w / 2f, cy + 6f), end = Offset(center.x + w / 2f, cy + 6f), strokeWidth = 3f)
 }
 
 private fun DrawScope.drawSwapIcon(center: Offset, sizePx: Float, color: Color) {
-    val cy = center.y - 3f
+    val cy = center.y - 4f
+    val h = sizePx * 0.42f
     val path1 = Path().apply {
-        moveTo(center.x - 4f, cy - 5f)
-        lineTo(center.x - 4f, cy + 5f)
-        lineTo(center.x - 7f, cy + 2f)
+        moveTo(center.x - 5f, cy - h)
+        lineTo(center.x - 5f, cy + h)
+        lineTo(center.x - 9f, cy + h / 2f)
     }
     val path2 = Path().apply {
-        moveTo(center.x + 4f, cy + 5f)
-        lineTo(center.x + 4f, cy - 5f)
-        lineTo(center.x + 7f, cy - 2f)
+        moveTo(center.x + 5f, cy + h)
+        lineTo(center.x + 5f, cy - h)
+        lineTo(center.x + 9f, cy - h / 2f)
     }
-    drawPath(path1, color, style = Stroke(width = 2f))
-    drawPath(path2, color, style = Stroke(width = 2f))
+    drawPath(path1, color, style = Stroke(width = 3f))
+    drawPath(path2, color, style = Stroke(width = 3f))
 }
 
 private fun DrawScope.drawLoadIcon(center: Offset, sizePx: Float, color: Color) {
@@ -413,8 +414,8 @@ private fun DrawScope.drawPadIcon(center: Offset, sizePx: Float, color: Color) {
 }
 
 private fun DrawScope.drawMuteIcon(center: Offset, sizePx: Float, color: Color, isMuted: Boolean) {
-    val cy = center.y - 3f
-    val w = sizePx * 0.4f
+    val cy = center.y - 4f
+    val w = sizePx * 0.45f
     val path = Path().apply {
         moveTo(center.x - w, cy - w / 2f)
         lineTo(center.x - w / 2f, cy - w / 2f)
@@ -426,48 +427,50 @@ private fun DrawScope.drawMuteIcon(center: Offset, sizePx: Float, color: Color, 
     }
     drawPath(path, color)
     if (isMuted) {
-        drawLine(Color(0xFFC62828), start = Offset(center.x + 4f, cy - w / 2f), end = Offset(center.x + w + 2f, cy + w / 2f), strokeWidth = 2.5f)
+        drawLine(Color(0xFFC62828), start = Offset(center.x + 4f, cy - w / 2f), end = Offset(center.x + w + 3f, cy + w / 2f), strokeWidth = 3f)
     } else {
-        val arc = Rect(center.x + 3f, cy - 5f, center.x + 9f, cy + 5f)
-        drawArc(color, startAngle = -60f, sweepAngle = 120f, useCenter = false, topLeft = arc.topLeft, size = arc.size, style = Stroke(width = 2f))
+        val arc = Rect(center.x + 3f, cy - 6f, center.x + 11f, cy + 6f)
+        drawArc(color, startAngle = -60f, sweepAngle = 120f, useCenter = false, topLeft = arc.topLeft, size = arc.size, style = Stroke(width = 2.5f))
     }
 }
 
 private fun DrawScope.drawMicIcon(center: Offset, sizePx: Float, color: Color, isMicActive: Boolean) {
-    val cy = center.y - 3f
-    val w = sizePx * 0.25f
-    val h = sizePx * 0.45f
-    drawRoundRect(color, topLeft = Offset(center.x - w / 2f, cy - h / 2f - 2f), size = Size(w, h), cornerRadius = CornerRadius(w / 2f, w / 2f), style = Stroke(width = 2f))
-    drawLine(color, start = Offset(center.x, cy + h / 2f - 2f), end = Offset(center.x, cy + h / 2f + 3f), strokeWidth = 2f)
-    drawLine(color, start = Offset(center.x - w, cy + h / 2f + 3f), end = Offset(center.x + w, cy + h / 2f + 3f), strokeWidth = 2f)
+    val cy = center.y - 4f
+    val w = sizePx * 0.32f
+    val h = sizePx * 0.55f
+    drawRoundRect(color, topLeft = Offset(center.x - w / 2f, cy - h / 2f - 2f), size = Size(w, h), cornerRadius = CornerRadius(w / 2f, w / 2f), style = Stroke(width = 2.5f))
+    drawLine(color, start = Offset(center.x, cy + h / 2f - 2f), end = Offset(center.x, cy + h / 2f + 4f), strokeWidth = 2.5f)
+    drawLine(color, start = Offset(center.x - w * 0.8f, cy + h / 2f + 4f), end = Offset(center.x + w * 0.8f, cy + h / 2f + 4f), strokeWidth = 2.5f)
     if (!isMicActive) {
-        drawLine(Color(0xFFC62828), start = Offset(center.x - w - 1f, cy - h / 2f), end = Offset(center.x + w + 1f, cy + h / 2f + 2f), strokeWidth = 2.5f)
+        drawLine(Color(0xFFC62828), start = Offset(center.x - w, cy - h / 2f), end = Offset(center.x + w, cy + h / 2f + 3f), strokeWidth = 3f)
     }
 }
 
 private fun DrawScope.drawFpsIcon(center: Offset, sizePx: Float, color: Color, isFpsVisible: Boolean) {
-    val cy = center.y - 3f
+    val cy = center.y - 4f
+    val scale = sizePx / 18f
     val path = Path().apply {
-        moveTo(center.x + 1f, cy - 6f)
-        lineTo(center.x - 5f, cy)
-        lineTo(center.x - 1f, cy)
-        lineTo(center.x - 2f, cy + 6f)
-        lineTo(center.x + 4f, cy - 1f)
-        lineTo(center.x, cy - 1f)
+        moveTo(center.x + 2f * scale, cy - 8f * scale)
+        lineTo(center.x - 7f * scale, cy)
+        lineTo(center.x - 1f * scale, cy)
+        lineTo(center.x - 3f * scale, cy + 8f * scale)
+        lineTo(center.x + 6f * scale, cy - 1f * scale)
+        lineTo(center.x + 1f * scale, cy - 1f * scale)
         close()
     }
     drawPath(path, color)
     if (!isFpsVisible) {
-        drawLine(Color(0xFFC62828), start = Offset(center.x - 6f, cy - 6f), end = Offset(center.x + 6f, cy + 6f), strokeWidth = 2.5f)
+        drawLine(Color(0xFFC62828), start = Offset(center.x - 8f * scale, cy - 8f * scale), end = Offset(center.x + 8f * scale, cy + 8f * scale), strokeWidth = 3f)
     }
 }
 
 private fun DrawScope.drawRoomIcon(center: Offset, sizePx: Float, color: Color) {
     val cy = center.y - 3f
-    drawCircle(color, radius = 2.5f, center = Offset(center.x, cy + 3f))
-    drawLine(color, start = Offset(center.x, cy + 3f), end = Offset(center.x, cy + 6f), strokeWidth = 2f)
-    val arc1 = Rect(center.x - 6f, cy - 3f, center.x + 6f, cy + 9f)
-    drawArc(color, startAngle = -135f, sweepAngle = 90f, useCenter = false, topLeft = arc1.topLeft, size = arc1.size, style = Stroke(width = 2f))
-    val arc2 = Rect(center.x - 10f, cy - 7f, center.x + 10f, cy + 13f)
-    drawArc(color, startAngle = -135f, sweepAngle = 90f, useCenter = false, topLeft = arc2.topLeft, size = arc2.size, style = Stroke(width = 2f))
+    val scale = sizePx / 18f
+    drawCircle(color, radius = 3.5f * scale, center = Offset(center.x, cy + 4f * scale))
+    drawLine(color, start = Offset(center.x, cy + 4f * scale), end = Offset(center.x, cy + 8f * scale), strokeWidth = 2.5f * scale)
+    val arc1 = Rect(center.x - 8f * scale, cy - 4f * scale, center.x + 8f * scale, cy + 12f * scale)
+    drawArc(color, startAngle = -135f, sweepAngle = 90f, useCenter = false, topLeft = arc1.topLeft, size = arc1.size, style = Stroke(width = 2.5f * scale))
+    val arc2 = Rect(center.x - 13f * scale, cy - 9f * scale, center.x + 13f * scale, cy + 17f * scale)
+    drawArc(color, startAngle = -135f, sweepAngle = 90f, useCenter = false, topLeft = arc2.topLeft, size = arc2.size, style = Stroke(width = 2.5f * scale))
 }
