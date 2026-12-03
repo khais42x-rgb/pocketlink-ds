@@ -290,21 +290,23 @@ class RuntimeLayoutView(context: Context, attrs: AttributeSet? = null) : LayoutV
 
         if (isPortrait) {
             val portraitBtnWidth = (56f * density).toInt()
-            val portraitBtnHeight = (24f * density).toInt()
-            val gap = (10f * density).toInt()
+            val portraitBtnHeight = (22f * density).toInt()
+            val gap = (16f * density).toInt()
 
             val centerX = width / 2
-            val portraitY = (pauseView.top - portraitBtnHeight - (6f * density).toInt()).coerceAtLeast(0)
+            val portraitY = (pauseView.top - portraitBtnHeight - (2f * density).toInt()).coerceAtLeast(0)
 
             val selectLeft = centerX - gap / 2 - portraitBtnWidth
             val startLeft = centerX + gap / 2
 
             if (selectView != null) {
-                selectView.layout(selectLeft, portraitY, selectLeft + portraitBtnWidth, portraitY + portraitBtnHeight)
+                val clampedSelectLeft = selectLeft.coerceAtLeast(dpadRight + (4f * density).toInt())
+                selectView.layout(clampedSelectLeft, portraitY, clampedSelectLeft + portraitBtnWidth, portraitY + portraitBtnHeight)
             }
 
             if (startView != null) {
-                startView.layout(startLeft, portraitY, startLeft + portraitBtnWidth, portraitY + portraitBtnHeight)
+                val clampedStartLeft = startLeft.coerceAtMost(faceLeft - portraitBtnWidth - (4f * density).toInt())
+                startView.layout(clampedStartLeft, portraitY, clampedStartLeft + portraitBtnWidth, portraitY + portraitBtnHeight)
             }
         } else {
             val gap = (28f * density).toInt()
