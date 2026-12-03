@@ -1886,7 +1886,7 @@ open class EmulatorActivity : AppCompatActivity() {
             RadialAction.TOUCH_TOGGLE -> toggleTouchInput()
             RadialAction.SAVE_STATE -> frontendInputHandler.onKeyPress(Input.QUICK_SAVE)
             RadialAction.LAYOUT_CYCLE -> cycleLayoutPreset()
-            RadialAction.FULL_MENU -> viewModel.onPauseMenuOptionSelected(me.magnum.melonds.ui.emulator.rom.RomPauseMenuOption.SETTINGS)
+            RadialAction.FULL_MENU -> viewModel.pauseEmulator(true)
             RadialAction.SWAP_SCREENS -> swapScreen()
             RadialAction.LOAD_STATE -> frontendInputHandler.onKeyPress(Input.QUICK_LOAD)
             RadialAction.TOGGLE_PAD -> binding.viewLayoutControls.toggleSoftInputVisibility()
