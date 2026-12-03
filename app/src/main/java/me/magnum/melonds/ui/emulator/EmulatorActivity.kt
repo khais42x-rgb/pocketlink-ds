@@ -1941,7 +1941,11 @@ open class EmulatorActivity : AppCompatActivity() {
 
     private fun cycleLayoutPreset() {
         val currentPreset = viewModel.dualScreenPreset.value
-        val nextPreset = if (currentPreset == DualScreenPreset.OFF) DualScreenPreset.INTERNAL_TOP_EXTERNAL_BOTTOM else DualScreenPreset.OFF
+        val nextPreset = when (currentPreset) {
+            DualScreenPreset.OFF -> DualScreenPreset.INTERNAL_TOP_EXTERNAL_BOTTOM
+            DualScreenPreset.INTERNAL_TOP_EXTERNAL_BOTTOM -> DualScreenPreset.INTERNAL_BOTTOM_EXTERNAL_TOP
+            DualScreenPreset.INTERNAL_BOTTOM_EXTERNAL_TOP -> DualScreenPreset.OFF
+        }
         viewModel.setDualScreenPreset(nextPreset)
 
         val areas = resolveMainScreenPresentationAreas()
@@ -2157,26 +2161,53 @@ open class EmulatorActivity : AppCompatActivity() {
         var bottomRect = bottomView?.getRect()
 
         val preset = viewModel.dualScreenPreset.value
-        if (preset != DualScreenPreset.OFF) {
-            val containerWidth = binding.viewLayoutControls.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
-            val containerHeight = binding.viewLayoutControls.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
-            val isLandscape = containerWidth >= containerHeight
+        val containerWidth = binding.viewLayoutControls.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        val containerHeight = binding.viewLayoutControls.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
+        val isLandscape = containerWidth >= containerHeight
 
-            if (isLandscape) {
-                val gap = 12
-                val halfW = (containerWidth - gap) / 2
-                val screenH = (halfW * 3 / 4).coerceAtMost(containerHeight)
-                val topY = (containerHeight - screenH) / 2
-                topRect = Rect(0, topY, halfW, screenH)
-                bottomRect = Rect(halfW + gap, topY, halfW, screenH)
-            } else {
-                val topHalfHeight = (containerHeight * 0.52f).toInt()
-                val screenH = topHalfHeight / 2
-                val screenW = (screenH * 4 / 3).coerceAtMost(containerWidth)
-                val leftX = (containerWidth - screenW) / 2
-                topRect = Rect(leftX, 0, screenW, screenH)
-                bottomRect = Rect(leftX, screenH, screenW, screenH)
+        when (preset) {
+            DualScreenPreset.INTERNAL_TOP_EXTERNAL_BOTTOM -> {
+                // SWAPPED_ASYMMETRIC
+                if (isLandscape) {
+                    val gap = 12
+                    val mainW = (containerWidth * 0.68f).toInt()
+                    val mainH = (mainW * 3 / 4).coerceAtMost(containerHeight)
+                    val mainY = (containerHeight - mainH) / 2
+
+                    val subW = containerWidth - mainW - gap
+                    val subH = (subW * 3 / 4).coerceAtMost(containerHeight)
+
+                    bottomRect = Rect(0, mainY, mainW, mainH)
+                    topRect = Rect(mainW + gap, 0, subW, subH)
+                } else {
+                    val subH = (containerHeight * 0.25f).toInt()
+                    val subW = (subH * 4 / 3).coerceAtMost(containerWidth)
+                    val mainH = (containerHeight * 0.45f).toInt()
+                    val mainW = (mainH * 4 / 3).coerceAtMost(containerWidth)
+
+                    topRect = Rect((containerWidth - subW) / 2, 0, subW, subH)
+                    bottomRect = Rect((containerWidth - mainW) / 2, subH + 4, mainW, mainH)
+                }
             }
+            DualScreenPreset.INTERNAL_BOTTOM_EXTERNAL_TOP -> {
+                // EQUAL_DUAL
+                if (isLandscape) {
+                    val gap = 12
+                    val halfW = (containerWidth - gap) / 2
+                    val screenH = (halfW * 3 / 4).coerceAtMost(containerHeight)
+                    val topY = (containerHeight - screenH) / 2
+                    topRect = Rect(0, topY, halfW, screenH)
+                    bottomRect = Rect(halfW + gap, topY, halfW, screenH)
+                } else {
+                    val topHalfHeight = (containerHeight * 0.52f).toInt()
+                    val screenH = topHalfHeight / 2
+                    val screenW = (screenH * 4 / 3).coerceAtMost(containerWidth)
+                    val leftX = (containerWidth - screenW) / 2
+                    topRect = Rect(leftX, 0, screenW, screenH)
+                    bottomRect = Rect(leftX, screenH, screenW, screenH)
+                }
+            }
+            DualScreenPreset.OFF -> { /* DEFAULT_ASYMMETRIC */ }
         }
 
         return ScreenPresentationAreas(
