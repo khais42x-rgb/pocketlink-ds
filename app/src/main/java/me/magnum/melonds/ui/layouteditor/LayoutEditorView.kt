@@ -315,11 +315,46 @@ class LayoutEditorView(context: Context, attrs: AttributeSet?) : LayoutView(cont
         notifyLayoutChanged()
     }
 
+    var linkedGroups: MutableMap<LayoutComponent, Set<LayoutComponent>> = mutableMapOf(
+        LayoutComponent.BUTTON_SELECT to setOf(LayoutComponent.BUTTON_SELECT, LayoutComponent.BUTTON_START),
+        LayoutComponent.BUTTON_START to setOf(LayoutComponent.BUTTON_SELECT, LayoutComponent.BUTTON_START)
+    )
+
+    fun toggleLinkGroup(component1: LayoutComponent, component2: LayoutComponent) {
+        val currentGroup = linkedGroups[component1]
+        if (currentGroup != null && currentGroup.contains(component2)) {
+            linkedGroups.remove(component1)
+            linkedGroups.remove(component2)
+        } else {
+            val newGroup = setOf(component1, component2)
+            linkedGroups[component1] = newGroup
+            linkedGroups[component2] = newGroup
+        }
+    }
+
     private fun dragView(view: LayoutComponentView, offsetX: Float, offsetY: Float) {
         val currentPosition = view.getPosition()
         val finalX = min(max(currentPosition.x + offsetX, 0f), width - view.getWidth().toFloat())
         val finalY = min(max(currentPosition.y + offsetY, 0f), height - view.getHeight().toFloat())
+        val actualDx = finalX - currentPosition.x
+        val actualDy = finalY - currentPosition.y
+
         view.setPosition(Point(finalX.toInt(), finalY.toInt()))
+
+        val group = linkedGroups[view.component]
+        if (group != null) {
+            group.forEach { otherComponent ->
+                if (otherComponent != view.component) {
+                    views[otherComponent]?.let { otherView ->
+                        val pos = otherView.getPosition()
+                        val newX = min(max(pos.x + actualDx, 0f), width - otherView.getWidth().toFloat())
+                        val newY = min(max(pos.y + actualDy, 0f), height - otherView.getHeight().toFloat())
+                        otherView.setPosition(Point(newX.toInt(), newY.toInt()))
+                    }
+                }
+            }
+        }
+
         modifiedByUser = true
         notifyLayoutChanged()
     }
