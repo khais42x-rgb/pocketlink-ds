@@ -104,23 +104,26 @@ class UILayoutProvider(private val defaultLayoutProvider: DefaultLayoutProvider)
                 val dpadRight = if (dpadComp != null) dpadComp.rect.x + dpadComp.rect.width else 0
                 val faceLeft = if (buttonsComp != null) buttonsComp.rect.x else 10000
 
-                val selectWidth = 130
-                val selectHeight = 52
+                val selectWidth = 120
+                val selectHeight = 48
                 val startWidth = selectWidth
                 val startHeight = selectHeight
                 val pauseWidth = pauseComp.rect.width.coerceAtLeast(100)
                 val pauseHeight = pauseComp.rect.height.coerceAtLeast(55)
 
+                val screenW = screenLayout.components?.map { it.rect.x + it.rect.width }?.maxOrNull()?.coerceAtLeast(1080) ?: 1080
                 val bottomY = selectComp.rect.y
-                val centerX = (selectComp.rect.x + startComp.rect.x + startComp.rect.width) / 2
+                val gap = 20
+                val totalPairW = selectWidth + gap + startWidth
+                val pairLeft = screenW / 2 - totalPairW / 2
 
-                val rawSelectX = centerX - selectWidth - 16
+                val rawSelectX = pairLeft
                 val selectX = if (dpadRight > 0) rawSelectX.coerceAtLeast(dpadRight + 12) else rawSelectX
 
-                val rawStartX = centerX + 16
+                val rawStartX = pairLeft + selectWidth + gap
                 val startX = if (faceLeft < 10000) rawStartX.coerceAtMost(faceLeft - startWidth - 12) else rawStartX
 
-                val newPauseRect = Rect(centerX - pauseWidth / 2, bottomY + selectHeight - pauseHeight, pauseWidth, pauseHeight)
+                val newPauseRect = Rect(screenW / 2 - pauseWidth / 2, bottomY + selectHeight - pauseHeight, pauseWidth, pauseHeight)
                 val newSelectRect = Rect(selectX, bottomY - pauseHeight - 8, selectWidth, selectHeight)
                 val newStartRect = Rect(startX, bottomY - pauseHeight - 8, startWidth, startHeight)
 
