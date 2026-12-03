@@ -1189,7 +1189,7 @@ open class EmulatorActivity : AppCompatActivity() {
                             }
                             settingsLauncher.launch(settingsIntent)
                         }
-                        is EmulatorUiEvent.ShowPauseMenu -> openRadialMenu()
+                        is EmulatorUiEvent.ShowPauseMenu -> showPauseMenu(it.pauseMenu)
                         is EmulatorUiEvent.ShowRewindWindow -> showRewindWindow(it.rewindWindow)
                         is EmulatorUiEvent.ShowRomSaveStates -> {
                             val isSaving = it.reason == EmulatorUiEvent.ShowRomSaveStates.Reason.SAVING
@@ -1886,7 +1886,10 @@ open class EmulatorActivity : AppCompatActivity() {
             RadialAction.TOUCH_TOGGLE -> toggleTouchInput()
             RadialAction.SAVE_STATE -> frontendInputHandler.onKeyPress(Input.QUICK_SAVE)
             RadialAction.LAYOUT_CYCLE -> cycleLayoutPreset()
-            RadialAction.FULL_MENU -> viewModel.pauseEmulator(true)
+            RadialAction.FULL_MENU -> {
+                dismissRadialMenu()
+                viewModel.pauseEmulator(true)
+            }
             RadialAction.SWAP_SCREENS -> swapScreen()
             RadialAction.LOAD_STATE -> frontendInputHandler.onKeyPress(Input.QUICK_LOAD)
             RadialAction.TOGGLE_PAD -> binding.viewLayoutControls.toggleSoftInputVisibility()
