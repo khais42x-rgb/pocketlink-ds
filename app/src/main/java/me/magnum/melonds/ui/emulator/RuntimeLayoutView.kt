@@ -251,19 +251,20 @@ class RuntimeLayoutView(context: Context, attrs: AttributeSet? = null) : LayoutV
             }
         }
         post {
-            pinPauseButtonToAbsoluteBottom(height)
+            pinPauseButtonToAbsoluteBottom(width, height)
         }
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         super.onLayout(changed, l, t, r, b)
-        pinPauseButtonToAbsoluteBottom(b - t)
+        pinPauseButtonToAbsoluteBottom(r - l, b - t)
         adjustBottomRowButtons(r - l, b - t)
     }
 
-    private fun pinPauseButtonToAbsoluteBottom(viewHeight: Int) {
+    private fun pinPauseButtonToAbsoluteBottom(viewWidth: Int, viewHeight: Int) {
         val pauseView = getLayoutComponentView(LayoutComponent.BUTTON_PAUSE)?.view ?: return
-        if (viewHeight > 0 && pauseView.height > 0) {
+        if (viewWidth > 0 && viewHeight > 0 && pauseView.width > 0) {
+            pauseView.x = (viewWidth - pauseView.width) / 2f
             pauseView.y = (viewHeight - pauseView.height).toFloat()
         }
     }
@@ -280,16 +281,18 @@ class RuntimeLayoutView(context: Context, attrs: AttributeSet? = null) : LayoutV
         val density = resources.displayMetrics.density
         val isPortrait = width < height
 
-        val pauseX = (width - pauseView.width) / 2
-        val gap = ((if (isPortrait) 10f else 12f) * density).toInt()
+        pauseView.x = (width - pauseView.width) / 2f
+        pauseView.y = (height - pauseView.height).toFloat()
 
         val dpadRight = if (dpadView != null) dpadView.right else 0
         val faceLeft = if (buttonsView != null) buttonsView.left else width
 
         if (isPortrait) {
-            val portraitBtnWidth = (54f * density).toInt()
-            val portraitBtnHeight = (22f * density).toInt()
-            val portraitY = (pauseView.top - portraitBtnHeight - (4f * density).toInt()).coerceAtLeast(0)
+            val portraitBtnWidth = (72f * density).toInt()
+            val portraitBtnHeight = (32f * density).toInt()
+            val gap = (16f * density).toInt()
+
+            val portraitY = (pauseView.top - portraitBtnHeight - (8f * density).toInt()).coerceAtLeast(0)
 
             val totalPairWidth = portraitBtnWidth * 2 + gap
             val pairLeft = (width - totalPairWidth) / 2
@@ -300,13 +303,13 @@ class RuntimeLayoutView(context: Context, attrs: AttributeSet? = null) : LayoutV
             }
 
             if (startView != null) {
-                val startLeft = pairLeft + portraitBtnWidth + gap
-                val maxStartRight = faceLeft - (4f * density).toInt()
-                val startRight = (startLeft + portraitBtnWidth).coerceAtMost(maxStartRight)
-                val actualW = (startRight - startLeft).coerceAtLeast((48f * density).toInt())
-                startView.layout(startLeft, portraitY, startLeft + actualW, portraitY + portraitBtnHeight)
+                val startLeft = (pairLeft + portraitBtnWidth + gap).coerceAtMost(faceLeft - portraitBtnWidth - (4f * density).toInt())
+                startView.layout(startLeft, portraitY, startLeft + portraitBtnWidth, portraitY + portraitBtnHeight)
             }
         } else {
+            val gap = (28f * density).toInt()
+            val pauseX = (width - pauseView.width) / 2
+
             if (selectView != null) {
                 val maxSelectRight = pauseX - gap
                 val desiredSelectX = maxSelectRight - selectView.width

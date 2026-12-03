@@ -104,8 +104,9 @@ class UILayoutProvider(private val defaultLayoutProvider: DefaultLayoutProvider)
                 val dpadRight = if (dpadComp != null) dpadComp.rect.x + dpadComp.rect.width else 0
                 val faceLeft = if (buttonsComp != null) buttonsComp.rect.x else 10000
 
-                val selectWidth = 120
-                val selectHeight = 48
+                val isPortrait = screenLayout.components?.any { it.component.isScreen() } ?: true
+                val selectWidth = if (isPortrait) 160 else 180
+                val selectHeight = if (isPortrait) 70 else 75
                 val startWidth = selectWidth
                 val startHeight = selectHeight
                 val pauseWidth = pauseComp.rect.width.coerceAtLeast(100)
@@ -113,7 +114,7 @@ class UILayoutProvider(private val defaultLayoutProvider: DefaultLayoutProvider)
 
                 val screenW = screenLayout.components?.map { it.rect.x + it.rect.width }?.maxOrNull()?.coerceAtLeast(1080) ?: 1080
                 val bottomY = selectComp.rect.y
-                val gap = 20
+                val gap = if (isPortrait) 36 else 56
                 val totalPairW = selectWidth + gap + startWidth
                 val pairLeft = screenW / 2 - totalPairW / 2
 
@@ -124,8 +125,8 @@ class UILayoutProvider(private val defaultLayoutProvider: DefaultLayoutProvider)
                 val startX = if (faceLeft < 10000) rawStartX.coerceAtMost(faceLeft - startWidth - 12) else rawStartX
 
                 val newPauseRect = Rect(screenW / 2 - pauseWidth / 2, bottomY + selectHeight - pauseHeight, pauseWidth, pauseHeight)
-                val newSelectRect = Rect(selectX, bottomY - pauseHeight - 8, selectWidth, selectHeight)
-                val newStartRect = Rect(startX, bottomY - pauseHeight - 8, startWidth, startHeight)
+                val newSelectRect = Rect(selectX, bottomY - pauseHeight - 16, selectWidth, selectHeight)
+                val newStartRect = Rect(startX, bottomY - pauseHeight - 16, startWidth, startHeight)
 
                 val updated = filtered.map {
                     when (it.component) {
