@@ -102,8 +102,8 @@ class UILayoutProvider(private val defaultLayoutProvider: DefaultLayoutProvider)
                 val buttonsComp = filtered.firstOrNull { it.component == LayoutComponent.BUTTONS }
 
                 val isPortrait = screenLayout.components?.any { it.component.isScreen() } ?: true
-                val selectWidth = if (isPortrait) 150 else 180
-                val selectHeight = if (isPortrait) 60 else 75
+                val selectWidth = if (isPortrait) 130 else 180
+                val selectHeight = if (isPortrait) 55 else 75
                 val startWidth = selectWidth
                 val startHeight = selectHeight
                 val pauseWidth = pauseComp.rect.width.coerceAtLeast(100)
@@ -111,14 +111,14 @@ class UILayoutProvider(private val defaultLayoutProvider: DefaultLayoutProvider)
 
                 val screenW = screenLayout.components?.map { it.rect.x + it.rect.width }?.maxOrNull()?.coerceAtLeast(1080) ?: 1080
                 val bottomY = selectComp.rect.y
-                val gap = if (isPortrait) 32 else 56
+                val gap = if (isPortrait) 24 else 56
 
                 val selectX = screenW / 2 - gap / 2 - selectWidth
                 val startX = screenW / 2 + gap / 2
 
                 val newPauseRect = Rect(screenW / 2 - pauseWidth / 2, bottomY + selectHeight - pauseHeight, pauseWidth, pauseHeight)
-                val newSelectRect = Rect(selectX, bottomY - pauseHeight - 16, selectWidth, selectHeight)
-                val newStartRect = Rect(startX, bottomY - pauseHeight - 16, startWidth, startHeight)
+                val newSelectRect = Rect(selectX, bottomY - pauseHeight - 12, selectWidth, selectHeight)
+                val newStartRect = Rect(startX, bottomY - pauseHeight - 12, startWidth, startHeight)
 
                 val updated = filtered.map {
                     when (it.component) {

@@ -293,20 +293,18 @@ class RuntimeLayoutView(context: Context, attrs: AttributeSet? = null) : LayoutV
             val portraitBtnHeight = (24f * density).toInt()
             val gap = (10f * density).toInt()
 
-            val portraitY = pauseView.top + (pauseView.height - portraitBtnHeight) / 2
+            val centerX = width / 2
+            val portraitY = (pauseView.top - portraitBtnHeight - (6f * density).toInt()).coerceAtLeast(0)
 
-            val selectRight = pauseX - gap
-            val selectLeft = selectRight - portraitBtnWidth
-
-            val startLeft = pauseX + pauseView.width + gap
-            val startRight = startLeft + portraitBtnWidth
+            val selectLeft = centerX - gap / 2 - portraitBtnWidth
+            val startLeft = centerX + gap / 2
 
             if (selectView != null) {
-                selectView.layout(selectLeft, portraitY, selectRight, portraitY + portraitBtnHeight)
+                selectView.layout(selectLeft, portraitY, selectLeft + portraitBtnWidth, portraitY + portraitBtnHeight)
             }
 
             if (startView != null) {
-                startView.layout(startLeft, portraitY, startRight, portraitY + portraitBtnHeight)
+                startView.layout(startLeft, portraitY, startLeft + portraitBtnWidth, portraitY + portraitBtnHeight)
             }
         } else {
             val gap = (28f * density).toInt()
