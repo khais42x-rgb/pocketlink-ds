@@ -52,6 +52,7 @@ add_library(core STATIC
     WMService.cpp
     NDSCart.cpp
     NDSCartR4.cpp
+    IrBridge.cpp
     Platform.h
     ROMList.h
     ROMList.cpp

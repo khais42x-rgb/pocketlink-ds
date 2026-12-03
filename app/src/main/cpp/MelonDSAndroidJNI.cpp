@@ -32,6 +32,7 @@
 #include <MelonDS.h>
 #include <MelonDSAudio.h>
 #include "OboeCallback.h"
+#include "IrBridge.h"
 #include <RomGbaSlotConfig.h>
 #include <android/asset_manager_jni.h>
 #include "UriFileHandler.h"
@@ -3042,6 +3043,27 @@ JNIEXPORT void JNICALL
 Java_me_magnum_melonds_MelonEmulator_setAudioMuted(JNIEnv* env, jobject thiz, jboolean muted)
 {
     setNativeAudioMuted(muted == JNI_TRUE);
+}
+
+JNIEXPORT void JNICALL
+Java_me_magnum_melonds_MelonEmulator_receiveIrData(JNIEnv* env, jobject thiz, jbyteArray data)
+{
+    if (!data) return;
+    jsize len = env->GetArrayLength(data);
+    if (len <= 0) return;
+    jbyte* bytes = env->GetByteArrayElements(data, nullptr);
+    PocketLinkIR::receiveIrData(reinterpret_cast<const uint8_t*>(bytes), len);
+    env->ReleaseByteArrayElements(data, bytes, JNI_ABORT);
+}
+
+JNIEXPORT jbyteArray JNICALL
+Java_me_magnum_melonds_MelonEmulator_pollIrData(JNIEnv* env, jobject thiz)
+{
+    std::vector<uint8_t> tx;
+    if (!PocketLinkIR::pollIrData(tx) || tx.empty()) return nullptr;
+    jbyteArray array = env->NewByteArray(tx.size());
+    env->SetByteArrayRegion(array, 0, tx.size(), reinterpret_cast<const jbyte*>(tx.data()));
+    return array;
 }
 
 JNIEXPORT jint JNICALL

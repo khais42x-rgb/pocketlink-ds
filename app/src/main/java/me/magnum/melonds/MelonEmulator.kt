@@ -324,6 +324,10 @@ object MelonEmulator {
 
     external fun setAudioMuted(muted: Boolean)
 
+    external fun receiveIrData(data: ByteArray)
+
+    external fun pollIrData(): ByteArray?
+
     external fun getVulkanRenderedInternalResolution(): Int
 
     external fun setMicrophoneEnabled(enabled: Boolean)

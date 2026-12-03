@@ -20,6 +20,7 @@
 #include "NDS.h"
 #include "DSi.h"
 #include "NDSCart.h"
+#include "IrBridge.h"
 #include "CRC32.h"
 #include "Platform.h"
 #include "ROMList.h"
@@ -1148,15 +1149,13 @@ u8 CartRetailIR::SPIWrite(u8 val, u32 pos, bool last)
         return 0;
     }
 
-    // TODO: emulate actual IR comm
-
     switch (IRCmd)
     {
     case 0x00: // pass-through
         return CartRetail::SPIWrite(val, pos-1, last);
 
-    case 0x08: // ID
-        return 0xAA;
+    default:
+        return PocketLinkIR::processIrSpiByte(IRCmd, val, pos);
     }
 
     return 0;
