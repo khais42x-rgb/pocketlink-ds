@@ -74,7 +74,7 @@ fun RomGridCard(
     modifier: Modifier = Modifier,
 ) {
     val colors = watermelon
-    val shape = RoundedCornerShape(7.dp)
+    val shape = RoundedCornerShape(14.dp)
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -92,6 +92,7 @@ fun RomGridCard(
             .aspectRatio(DsBoxArtAspectRatio)
             .shadow(5.dp, shape)
             .clip(shape)
+            .border(1.dp, Color(0xFF232730), shape)
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,

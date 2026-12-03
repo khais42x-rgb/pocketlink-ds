@@ -72,6 +72,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.rounded.Wifi
 import me.magnum.melonds.R
 import me.magnum.melonds.multiplayer.MultiplayerNearby
 import me.magnum.melonds.multiplayer.Pulse
@@ -169,7 +170,7 @@ fun WatermelonLibraryHeader(
                 Spacer(Modifier.width(10.dp))
                 Row(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Fun",
+                        text = "PocketLink ",
                         color = colors.text,
                         fontFamily = SpaceGrotesk,
                         fontSize = 21.sp,
@@ -178,7 +179,7 @@ fun WatermelonLibraryHeader(
                     )
                     Text(
                         text = "DS",
-                        color = colors.green,
+                        color = Color(0xFF38BDF8),
                         fontFamily = SpaceGrotesk,
                         fontSize = 21.sp,
                         fontWeight = FontWeight.Bold,
@@ -247,11 +248,17 @@ private fun MultiplayerHeaderButton(onClick: () -> Unit) {
             modifier = Modifier
                 .height(24.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(colors.surface3)
+                .background(Color(0xFF1C1F26))
+                .border(1.dp, Color(0xFF2E3440), RoundedCornerShape(12.dp))
                 .padding(horizontal = 7.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text("SELECT", color = colors.text2, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 9.sp, letterSpacing = 0.5.sp)
+            Icon(
+                imageVector = Icons.Rounded.Wifi,
+                contentDescription = null,
+                tint = Color(0xFF38BDF8),
+                modifier = Modifier.size(14.dp)
+            )
         }
         Spacer(Modifier.width(8.dp))
         if (nearby.isNotEmpty()) {
@@ -274,7 +281,7 @@ fun WatermelonChip(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    selectedBg: Color = watermelon.red,
+    selectedBg: Color = Color(0xFF0284C7),
     fontSize: androidx.compose.ui.unit.TextUnit = 10.5.sp,
     cornerRadius: androidx.compose.ui.unit.Dp = 20.dp,
     horizontalPadding: androidx.compose.ui.unit.Dp = 13.dp,

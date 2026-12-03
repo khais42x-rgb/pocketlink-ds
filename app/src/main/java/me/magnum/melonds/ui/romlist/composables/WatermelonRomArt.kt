@@ -40,7 +40,30 @@ import kotlin.time.Duration
 
 val DsBoxArtAspectRatio: Float = 512f / 458f
 
-fun romDisplayName(rom: Rom): String = rom.config.customName ?: rom.name
+fun cleanRomTitle(rawTitle: String): String {
+    if (rawTitle.isBlank()) return rawTitle
+    var name = rawTitle.replace("-", " ").replace("_", " ")
+    name = name.replace(Regex("(?i)\\b(usa|europe|japan|en|friends|v1\\.\\d+|v2\\.\\d+)\\b"), "")
+    name = name.replace(Regex("[\\[(].*?[\\])]"), "")
+    name = name.trim().split("\\s+".toRegex()).joinToString(" ") { word ->
+        word.lowercase().replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+    }
+    if (name.contains("Pokemon Black Version 2", ignoreCase = true)) return "Pokémon Black Version 2"
+    if (name.contains("Pokemon White Version 2", ignoreCase = true)) return "Pokémon White Version 2"
+    if (name.contains("Pokemon Black", ignoreCase = true)) return "Pokémon Black"
+    if (name.contains("Pokemon White", ignoreCase = true)) return "Pokémon White"
+    if (name.contains("Pokemon Platinum", ignoreCase = true)) return "Pokémon Platinum"
+    if (name.contains("Pokemon Heartgold", ignoreCase = true)) return "Pokémon HeartGold"
+    if (name.contains("Pokemon Soulsilver", ignoreCase = true)) return "Pokémon SoulSilver"
+    if (name.contains("Pokemon Diamond", ignoreCase = true)) return "Pokémon Diamond"
+    if (name.contains("Pokemon Pearl", ignoreCase = true)) return "Pokémon Pearl"
+    return name.ifBlank { rawTitle }
+}
+
+fun romDisplayName(rom: Rom): String {
+    val title = rom.config.customName ?: rom.name
+    return cleanRomTitle(title)
+}
 
 fun romInitials(title: String): String {
     val words = title.split(' ', '-', ':', '_').filter { it.isNotBlank() && it.first().isLetterOrDigit() }
