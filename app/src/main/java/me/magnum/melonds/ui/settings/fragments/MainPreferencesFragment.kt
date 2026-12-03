@@ -16,6 +16,15 @@ class MainPreferencesFragment : BasePreferenceFragment(), PreferenceFragmentTitl
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.pref_main, rootKey)
+        val versionPref = findPreference<androidx.preference.Preference>("app_version")
+        if (versionPref != null) {
+            runCatching {
+                val pInfo = requireContext().packageManager.getPackageInfo(requireContext().packageName, 0)
+                val versionName = pInfo.versionName ?: "0.3.32"
+                val versionCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) pInfo.longVersionCode else pInfo.versionCode.toLong()
+                versionPref.summary = "v$versionName ($versionCode)"
+            }
+        }
     }
 
     override fun onCreateRecyclerView(inflater: LayoutInflater, parent: ViewGroup, savedInstanceState: Bundle?): RecyclerView {

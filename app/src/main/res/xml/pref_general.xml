@@ -79,4 +79,11 @@
             android:persistent="false"
             android:order="2147483646"
             app:iconSpaceReserved="false" />
+
+    <Preference
+            android:key="app_version"
+            android:title="@string/app_version"
+            android:order="2147483647"
+            app:iconSpaceReserved="false"
+            android:selectable="false" />
 </PreferenceScreen>
