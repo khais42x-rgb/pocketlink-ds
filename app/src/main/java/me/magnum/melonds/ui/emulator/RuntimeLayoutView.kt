@@ -288,23 +288,30 @@ class RuntimeLayoutView(context: Context, attrs: AttributeSet? = null) : LayoutV
         val faceLeft = if (buttonsView != null) buttonsView.left else width
 
         if (isPortrait) {
-            val portraitBtnWidth = (72f * density).toInt()
-            val portraitBtnHeight = (32f * density).toInt()
-            val gap = (16f * density).toInt()
+            val centerX = width / 2
+            val minGap = (12f * density).toInt()
+            val preferredGap = (16f * density).toInt()
+            val minPadding = (4f * density).toInt()
+
+            val availLeft = centerX - preferredGap / 2 - dpadRight - minPadding
+            val availRight = faceLeft - minPadding - (centerX + preferredGap / 2)
+            val maxPillW = minOf(availLeft, availRight)
+
+            val pillWidth = maxPillW.coerceIn((48f * density).toInt(), (68f * density).toInt())
+            val gapPx = if (maxPillW < (48f * density).toInt()) minGap else preferredGap
+
+            val selectLeft = centerX - gapPx / 2 - pillWidth
+            val startLeft = centerX + gapPx / 2
+            val portraitBtnHeight = (28f * density).toInt()
 
             val portraitY = (pauseView.top - portraitBtnHeight - (8f * density).toInt()).coerceAtLeast(0)
 
-            val totalPairWidth = portraitBtnWidth * 2 + gap
-            val pairLeft = (width - totalPairWidth) / 2
-
             if (selectView != null) {
-                val selectLeft = pairLeft.coerceAtLeast(dpadRight + (4f * density).toInt())
-                selectView.layout(selectLeft, portraitY, selectLeft + portraitBtnWidth, portraitY + portraitBtnHeight)
+                selectView.layout(selectLeft, portraitY, selectLeft + pillWidth, portraitY + portraitBtnHeight)
             }
 
             if (startView != null) {
-                val startLeft = (pairLeft + portraitBtnWidth + gap).coerceAtMost(faceLeft - portraitBtnWidth - (4f * density).toInt())
-                startView.layout(startLeft, portraitY, startLeft + portraitBtnWidth, portraitY + portraitBtnHeight)
+                startView.layout(startLeft, portraitY, startLeft + pillWidth, portraitY + portraitBtnHeight)
             }
         } else {
             val gap = (28f * density).toInt()
