@@ -1943,6 +1943,36 @@ open class EmulatorActivity : AppCompatActivity() {
         val currentPreset = viewModel.dualScreenPreset.value
         val nextPreset = if (currentPreset == DualScreenPreset.OFF) DualScreenPreset.INTERNAL_TOP_EXTERNAL_BOTTOM else DualScreenPreset.OFF
         viewModel.setDualScreenPreset(nextPreset)
+
+        val areas = resolveMainScreenPresentationAreas()
+        val (topScreen, bottomScreen) = if (binding.viewLayoutControls.areScreensSwapped()) {
+            LayoutComponent.BOTTOM_SCREEN to LayoutComponent.TOP_SCREEN
+        } else {
+            LayoutComponent.TOP_SCREEN to LayoutComponent.BOTTOM_SCREEN
+        }
+        val topView = binding.viewLayoutControls.getLayoutComponentView(topScreen)
+        val bottomView = binding.viewLayoutControls.getLayoutComponentView(bottomScreen)
+
+        if (areas.topScreenRect != null && topView != null) {
+            topView.view.layout(
+                areas.topScreenRect.x,
+                areas.topScreenRect.y,
+                areas.topScreenRect.x + areas.topScreenRect.width,
+                areas.topScreenRect.y + areas.topScreenRect.height
+            )
+        }
+        if (areas.bottomScreenRect != null && bottomView != null) {
+            bottomView.view.layout(
+                areas.bottomScreenRect.x,
+                areas.bottomScreenRect.y,
+                areas.bottomScreenRect.x + areas.bottomScreenRect.width,
+                areas.bottomScreenRect.y + areas.bottomScreenRect.height
+            )
+        }
+
+        updateRendererScreenAreas()
+        binding.viewLayoutControls.requestLayout()
+        binding.viewLayoutControls.invalidate()
     }
 
     private fun setupSustainedPerformanceMode() {

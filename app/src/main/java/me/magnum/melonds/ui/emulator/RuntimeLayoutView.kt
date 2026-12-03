@@ -258,12 +258,44 @@ class RuntimeLayoutView(context: Context, attrs: AttributeSet? = null) : LayoutV
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         super.onLayout(changed, l, t, r, b)
         pinPauseButtonToAbsoluteBottom(b - t)
+        adjustBottomRowButtons(r - l, b - t)
     }
 
     private fun pinPauseButtonToAbsoluteBottom(viewHeight: Int) {
         val pauseView = getLayoutComponentView(LayoutComponent.BUTTON_PAUSE)?.view ?: return
         if (viewHeight > 0 && pauseView.height > 0) {
             pauseView.y = (viewHeight - pauseView.height).toFloat()
+        }
+    }
+
+    private fun adjustBottomRowButtons(width: Int, height: Int) {
+        val pauseView = getLayoutComponentView(LayoutComponent.BUTTON_PAUSE)?.view ?: return
+        val selectView = getLayoutComponentView(LayoutComponent.BUTTON_SELECT)?.view
+        val startView = getLayoutComponentView(LayoutComponent.BUTTON_START)?.view
+        val dpadView = getLayoutComponentView(LayoutComponent.DPAD)?.view
+        val buttonsView = getLayoutComponentView(LayoutComponent.BUTTONS)?.view
+
+        if (width <= 0 || height <= 0 || pauseView.width <= 0) return
+
+        val pauseX = (width - pauseView.width) / 2
+        val gap = (12 * resources.displayMetrics.density).toInt()
+
+        if (selectView != null) {
+            val dpadRight = if (dpadView != null) dpadView.right else 0
+            val maxSelectRight = pauseX - gap
+            val desiredSelectX = maxSelectRight - selectView.width
+            selectView.x = desiredSelectX.coerceAtLeast(dpadRight + 4).toFloat()
+        }
+
+        if (startView != null) {
+            val faceLeft = if (buttonsView != null) buttonsView.left else width
+            val minStartLeft = pauseX + pauseView.width + gap
+            val desiredStartRight = minStartLeft + startView.width
+            if (desiredStartRight > faceLeft - 4) {
+                startView.x = (faceLeft - 4 - startView.width).toFloat()
+            } else {
+                startView.x = minStartLeft.toFloat()
+            }
         }
     }
 }
