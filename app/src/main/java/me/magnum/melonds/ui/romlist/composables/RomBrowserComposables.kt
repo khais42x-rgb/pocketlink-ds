@@ -168,22 +168,30 @@ fun WatermelonLibraryHeader(
                     width = 38.dp,
                 )
                 Spacer(Modifier.width(10.dp))
-                Row(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
                         text = "PocketLink ",
                         color = colors.text,
                         fontFamily = SpaceGrotesk,
-                        fontSize = 21.sp,
+                        fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.3).sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = "DS",
                         color = Color(0xFF38BDF8),
                         fontFamily = SpaceGrotesk,
-                        fontSize = 21.sp,
+                        fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.3).sp,
+                        maxLines = 1,
+                        softWrap = false,
                     )
                 }
                 MultiplayerHeaderButton(onOpenMultiplayer)
@@ -235,42 +243,44 @@ private fun MultiplayerHeaderButton(onClick: () -> Unit) {
     val isFocused by interactionSource.collectIsFocusedAsState()
     Row(
         modifier = Modifier
-            .height(42.dp)
+            .height(38.dp)
             .clip(shape)
             .background(if (colors.isDark) colors.surface2 else colors.surface3)
             .let { if (isFocused) it.border(2.dp, colors.red, shape) else it }
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .padding(start = 6.dp, end = 14.dp),
+            .padding(start = 5.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val nearby by MultiplayerNearby.rooms.collectAsState()
         Box(
             modifier = Modifier
-                .height(24.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .height(22.dp)
+                .clip(RoundedCornerShape(11.dp))
                 .background(Color(0xFF1C1F26))
-                .border(1.dp, Color(0xFF2E3440), RoundedCornerShape(12.dp))
-                .padding(horizontal = 7.dp),
+                .border(1.dp, Color(0xFF2E3440), RoundedCornerShape(11.dp))
+                .padding(horizontal = 6.dp),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Rounded.Wifi,
                 contentDescription = null,
                 tint = Color(0xFF38BDF8),
-                modifier = Modifier.size(14.dp)
+                modifier = Modifier.size(13.dp)
             )
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(6.dp))
         if (nearby.isNotEmpty()) {
             Pulse()
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(6.dp))
         }
         Text(
             text = stringResource(R.string.multiplayer_title),
             color = colors.text,
             fontFamily = SpaceGrotesk,
-            fontSize = 15.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }

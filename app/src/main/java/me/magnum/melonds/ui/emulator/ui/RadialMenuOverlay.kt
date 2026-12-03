@@ -119,7 +119,7 @@ private fun RadialMenuContent(
                             val wheelRadius = wheelDiameter / 2f
                             val innerRadius = wheelRadius * 0.34f
                             val satRadius = 27f * density
-                            val satDist = wheelRadius * 1.08f
+                            val satDist = wheelRadius * 1.16f
                             val diag = 0.7071f * satDist
 
                             val dx = offset.x - center.x
@@ -188,7 +188,7 @@ private fun RadialMenuContent(
                     val wheelRadius = wheelDiameter / 2f
                     val innerRadius = wheelRadius * 0.34f
                     val satRadius = 27f * density
-                    val satDist = wheelRadius * 1.08f
+                    val satDist = wheelRadius * 1.16f
                     val diag = 0.7071f * satDist
 
                     val pieColor = Color(0xFFC8C8CE)
@@ -236,7 +236,7 @@ private fun RadialMenuContent(
                     val sliceLabels = listOf("LID", "TOUCH", "SAVE", "LAYOUT", "MENU", "SWAP", "LOAD", "PAD")
                     for (i in 0 until 8) {
                         val midAngleRad = Math.toRadians((-90.0 + i * 45.0))
-                        val labelRadius = (innerRadius + wheelRadius) / 2f
+                        val labelRadius = innerRadius + (wheelRadius - innerRadius) * 0.52f
                         val lx = center.x + (labelRadius * cos(midAngleRad)).toFloat()
                         val ly = center.y + (labelRadius * sin(midAngleRad)).toFloat()
                         val sliceCenter = Offset(lx, ly)

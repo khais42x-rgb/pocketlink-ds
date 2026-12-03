@@ -289,7 +289,7 @@ class RuntimeLayoutView(context: Context, attrs: AttributeSet? = null) : LayoutV
         if (isPortrait) {
             val portraitBtnWidth = (54f * density).toInt()
             val portraitBtnHeight = (22f * density).toInt()
-            val portraitY = pauseView.top + (pauseView.height - portraitBtnHeight) / 2
+            val portraitY = (pauseView.top - portraitBtnHeight - (4f * density).toInt()).coerceAtLeast(0)
 
             if (selectView != null) {
                 val selectRight = pauseX - gap
