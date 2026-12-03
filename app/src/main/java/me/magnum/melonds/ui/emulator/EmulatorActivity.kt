@@ -2166,18 +2166,19 @@ open class EmulatorActivity : AppCompatActivity() {
                 if (isLandscape) {
                     val gap = 12
                     val primaryH = containerHeight
-                    val primaryW = (primaryH * 4 / 3).coerceAtMost((containerWidth * 0.68f).toInt())
+                    val maxPrimaryW = (containerWidth * 68) / 100
+                    val primaryW = (primaryH * 4 / 3).coerceAtMost(maxPrimaryW)
                     val primaryY = (containerHeight - primaryH) / 2
 
-                    val subW = containerWidth - primaryW - gap
+                    val subW = (containerWidth - primaryW - gap).coerceAtLeast(1)
                     val subH = (subW * 3 / 4).coerceAtMost(containerHeight)
 
                     primaryRect = Rect(0, primaryY, primaryW, primaryH)
                     secondaryRect = Rect(primaryW + gap, 0, subW, subH)
                 } else {
-                    val secondaryH = (containerHeight * 0.25f).toInt()
+                    val secondaryH = (containerHeight * 25) / 100
                     val secondaryW = (secondaryH * 4 / 3).coerceAtMost(containerWidth)
-                    val primaryH = (containerHeight * 0.46f).toInt()
+                    val primaryH = (containerHeight * 46) / 100
                     val primaryW = (primaryH * 4 / 3).coerceAtMost(containerWidth)
 
                     secondaryRect = Rect((containerWidth - secondaryW) / 2, 0, secondaryW, secondaryH)
@@ -2194,7 +2195,7 @@ open class EmulatorActivity : AppCompatActivity() {
                     primaryRect = Rect(0, topY, halfW, screenH)
                     secondaryRect = Rect(halfW + gap, topY, halfW, screenH)
                 } else {
-                    val topHalfHeight = (containerHeight * 0.52f).toInt()
+                    val topHalfHeight = (containerHeight * 52) / 100
                     val screenH = topHalfHeight / 2
                     val screenW = (screenH * 4 / 3).coerceAtMost(containerWidth)
                     val leftX = (containerWidth - screenW) / 2
