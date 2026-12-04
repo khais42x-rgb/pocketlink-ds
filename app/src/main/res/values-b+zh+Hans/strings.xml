@@ -959,8 +959,8 @@
     <string name="enable_retroachievements">启用 RetroAchievements</string>
     <string name="enable_retroachievements_summary">保持账号登录状态，但在禁用时跳过成就运行与资料活动</string>
     <string name="ra_offline_backend_title">离线成就提供方</string>
-    <string name="ra_offline_backend_summary">选择内置的 WatermelonDS 提供方或 RAOfflineProxy</string>
-    <string name="ra_offline_backend_built_in">WatermelonDS 内置</string>
+    <string name="ra_offline_backend_summary">选择内置的 PocketLink DS 提供方或 RAOfflineProxy</string>
+    <string name="ra_offline_backend_built_in">PocketLink DS 内置</string>
     <string name="ra_offline_backend_proxy">RAOfflineProxy</string>
     <string name="ra_offline_proxy_active_summary">RAOfflineProxy 当前处于活动状态。更改提供方后，请重启当前游戏会话。</string>
     <string name="ra_offline_proxy_not_active">已选择 RAOfflineProxy，但其未处于活动状态。启动游戏前，请先启动 RAOfflineProxy。</string>

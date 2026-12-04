@@ -49,7 +49,7 @@ class MultiplayerActivity : AppCompatActivity() {
                 startActivity(EmulatorActivity.getFirmwareEmulatorActivityIntent(this@MultiplayerActivity, consoleType, startMultiplayerSession = true))
             }
         })
-        val preferences = getSharedPreferences("watermelon_multiplayer", Context.MODE_PRIVATE)
+        val preferences = getSharedPreferences("pocketlink_multiplayer", Context.MODE_PRIVATE)
         val actions = MultiplayerActions(
             exit = { finish() },
             launchRom = { validator.validateRom(it) },

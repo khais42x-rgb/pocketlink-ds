@@ -66,12 +66,12 @@ object MultiplayerDirectNetwork {
         val random = SecureRandom()
         fun token(size: Int): String = ByteArray(size).also { random.nextBytes(it) }
             .joinToString("") { "%02X".format(it.toInt() and 255) }
-        val pending = Owner(manager, channel, "DIRECT-wm-" + code.ifBlank { "Watermelon-" + token(4) })
+        val pending = Owner(manager, channel, "DIRECT-pl-" + code.ifBlank { "PocketLink-" + token(4) })
         val password = token(8)
         owner = pending
         try {
             val preferences = withContext(Dispatchers.IO) {
-                application.getSharedPreferences("watermelon_multiplayer", Context.MODE_PRIVATE)
+                application.getSharedPreferences("pocketlink_multiplayer", Context.MODE_PRIVATE)
             }
             val previous = group(pending)
             if (previous != null) {
